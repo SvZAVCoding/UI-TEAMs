@@ -7,7 +7,7 @@ description: Мастер-план слоя 3 (UI-TEAMs): цель, состав
 
 # Мастер-план слоя 3 — UI-TEAMs
 
-**Статус:** утверждён на кикоффе [M-0005](https://github.com/SvZAVCoding/z-ai-studio/blob/main/meetings/archive/M-0005-kickoff.md) · **Проект студии:** P-0002 (M-профиль, kind=app) · **Верстка идей:** [цикл идей](ideas/2026-12-09-ui-team-cycle.md)
+**Статус:** веха v1.0.0 реализована и принята на [M-0006](https://github.com/SvZAVCoding/z-ai-studio/blob/main/meetings/archive/M-0006-task-review.md) (release-candidate, ждёт подписи человека) · **Проект студии:** P-0002 · **Верстка идей:** [цикл идей](ideas/2026-12-09-ui-team-cycle.md)
 
 ## 1. Зачем нужен слой 3
 
@@ -66,12 +66,12 @@ tools/sb_snapshot.py ──► манифест ──► хаб «Команд�
 
 ### v1.0.0 — «Команда»: обзор, файлы, команда, совещания
 
-- [ ] T-0002-001 · system-architect: контракт ui-team-packet v1.0.0 (схема + позитивные и негативные тесты).
-- [ ] T-0002-002 · backend-developer: сборщик снимка tools/sb_snapshot.py (фильтр секретов, лимиты, чексуммы; покрытие 100%).
-- [ ] T-0002-003 · ux-ui-designer: дизайн-система docs/design.md (темы, типографика, сетка, компоненты).
-- [ ] T-0002-004 · frontend-developer: хаб v1.0.0 — каркас + 4 модуля, снимок вшит, проверка шаблонов в браузере, браузерная проверка зелёная.
-- [ ] T-0002-005 · qa-engineer: гейт качества UI-TEAMs (файл-стандарт + аудит + проверка снимка на секреты).
-- [ ] T-0002-006 · producer: task-review и v1.0.0 (PASS QA + подпись человека в протоколе).
+- [x] T-0002-001 · system-architect: контракт ui-team-packet v1.0.0 (схема + позитивные и негативные тесты).
+- [x] T-0002-002 · backend-developer: сборщик снимка tools/sb_snapshot.py (фильтр секретов, лимиты, чексуммы; покрытие 100%).
+- [x] T-0002-003 · ux-ui-designer: дизайн-система docs/design.md (темы, типографика, сетка, компоненты).
+- [x] T-0002-004 · frontend-developer: хаб v1.0.0 — каркас + 4 модуля, снимок вшит, проверка шаблонов в браузере, браузерная проверка зелёная.
+- [x] T-0002-005 · qa-engineer: гейт качества UI-TEAMs (файл-стандарт + аудит + проверка снимка на секреты).
+- [x] T-0002-006 · producer: task-review [M-0006](https://github.com/SvZAVCoding/z-ai-studio/blob/main/meetings/archive/M-0006-task-review.md) — PASS QA; v1.0.0 выходит подписью человека на release-gate.
 
 ### v1.1.0 — проекты и проверки
 
