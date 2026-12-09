@@ -577,7 +577,7 @@ button { font: inherit; color: inherit; }
     <section class="view" id="view-team" aria-label="Команда">
       <div class="view-head">
         <h1 class="view-title">Команда</h1>
-        <span class="view-sub" id="teamSub">34 роли двух слоёв — платформа и студия</span>
+        <span class="view-sub" id="teamSub">35 ролей двух слоёв — платформа и студия</span>
       </div>
       <div class="team-tabs" role="tablist" aria-label="Слои команды">
         <button id="tabL1" type="button" role="tab" aria-selected="false">Слой 1 · платформа</button>
@@ -1457,7 +1457,7 @@ var CHECKS = [
   ['снимок: содержимое в пределах 64 КБ', function () {
     return files().every(function (f) { return typeof f.content !== 'string' || f.content.length <= 65536; }); }],
   ['снимок: пропуски посчитаны', function () { return !!meta() && meta().skipped && meta().files_total >= meta().files_included; }],
-  ['команда: слой 1 — 17 ролей', function () { return team().layers[1].length === 17; }],
+  ['команда: слой 1 — 18 ролей (включая координатора потока)', function () { return team().layers[1].length === 18; }],
   ['команда: слой 2 — 17 ролей', function () { return team().layers[2].length === 17; }],
   ['команда: у ролей слоя 2 есть зоны', function () { return team().layers[2].every(function (r) { return !!r.zone; }); }],
   ['команда: назначения ссылаются на роли слоя 2', function () {
@@ -1539,11 +1539,11 @@ var CHECKS = [
     return Array.isArray(data) && data.length === files().length; }],
   ['файлы: экспорт CSV с заголовком', function () {
     return exportTreeCsv().indexOf('path;size;mtime;tpl;skip_reason') === 0; }],
-  ['команда: слой 1 — 17 карточек', function () {
+  ['команда: слой 1 — 18 карточек', function () {
     state.teamTab = 1; renderTeam();
     var n = $('roleGrid').children.length;
     state.teamTab = 2; renderTeam();
-    return n === 17; }],
+    return n === 18; }],
   ['команда: слой 2 — 17 карточек', function () { return $('roleGrid').children.length === 17; }],
   ['команда: зоны ответственности показаны', function () { return $('zonesBox').children.length > 0; }],
   ['команда: кнопки назначения есть', function () { return document.querySelectorAll('[data-assign]').length === 17; }],
