@@ -1,0 +1,364 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "UI-TEAMs/ui-team-packet.schema.json",
+  "title": "Пакет действия хаба «Команда»",
+  "description": "Контракт обмена между хабом «Команда» (слой 3, download/ui/команда.html) и ИИ-оператором чата. Два вида пакета: action — действие, инициированное человеком в интерфейсе (обновить снимок песочницы, запустить гейты, назначить или снять роль, запустить совещание, открыть проект); event — ответ ИИ о выполненном (свежий снимок, результаты гейтов, кадровое подтверждение, запущенное совещание, карточка проекта). Пакет передаётся через буфер обмена: хаб не вызывает модель и не ходит в сеть. Снимок, который видит человек, идентифицируется полем context.snapshot_at — ИИ сверяет его со свежестью своих данных.",
+  "x-version": "1.0.0",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/definitions/action_packet" },
+    { "$ref": "#/definitions/event_packet" }
+  ],
+  "definitions": {
+    "project_id": {
+      "type": "string",
+      "pattern": "^P-[0-9]{4}$",
+      "description": "Идентификатор проекта студии, например P-0002."
+    },
+    "meeting_id": {
+      "type": "string",
+      "pattern": "^M-[0-9]{4}$",
+      "description": "Идентификатор протокола совещания, например M-0006."
+    },
+    "role_ref": {
+      "type": "object",
+      "description": "Ссылка на роль: слой различает одноимённые роли (qa-engineer и release-manager есть в обоих слоях).",
+      "required": ["slug", "layer"],
+      "additionalProperties": false,
+      "properties": {
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$",
+          "description": "Слаг роли по карточке слоя."
+        },
+        "layer": {
+          "enum": [1, 2],
+          "description": "1 — роль платформы, 2 — роль студии."
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "description": "Откуда пакет: хаб и снимок, который видел человек в момент действия.",
+      "required": ["source", "snapshot_at"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "team-hub",
+          "description": "Источник — хаб «Команда»."
+        },
+        "snapshot_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}",
+          "description": "Метка времени снимка, который видит человек (ISO 8601, без зоны)."
+        },
+        "project": {
+          "$ref": "#/definitions/project_id",
+          "description": "Проект, в контексте которого открыт хаб (необязательно)."
+        }
+      }
+    },
+    "action_packet": {
+      "type": "object",
+      "description": "Пакет действия от человека: хаб собирает его целиком, человек копирует в чат ИИ.",
+      "required": ["contract", "version", "kind", "context", "action", "payload"],
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "ui-team-packet",
+          "description": "Имя контракта — всегда ui-team-packet."
+        },
+        "version": {
+          "enum": ["1.0.0"],
+          "description": "Версия контракта пакета."
+        },
+        "kind": {
+          "const": "action",
+          "description": "Вид пакета — действие."
+        },
+        "context": { "$ref": "#/definitions/context" },
+        "action": {
+          "enum": ["refresh_snapshot", "run_gates", "assign_role", "release_role", "launch_meeting", "open_project"],
+          "description": "Действие, которое человек просит выполнить ИИ."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Параметры действия; состав полей определяется самим действием."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "action": { "const": "refresh_snapshot" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "note": { "type": "string", "maxLength": 300, "description": "Пожелание человека к снимку (необязательно)." }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "action": { "const": "run_gates" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["repo"],
+                "additionalProperties": false,
+                "properties": {
+                  "repo": {
+                    "enum": ["all", "z-ai-platform", "z-ai-studio", "z-ai-pilot-s-0001", "UI-TEAMs"],
+                    "description": "В каком репозитории запустить гейты или all — во всех."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "action": { "const": "assign_role" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["role", "project"],
+                "additionalProperties": false,
+                "properties": {
+                  "role": { "$ref": "#/definitions/role_ref" },
+                  "project": { "$ref": "#/definitions/project_id" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "action": { "const": "release_role" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["role", "project"],
+                "additionalProperties": false,
+                "properties": {
+                  "role": { "$ref": "#/definitions/role_ref" },
+                  "project": { "$ref": "#/definitions/project_id" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "action": { "const": "launch_meeting" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["project", "meeting_type", "topic"],
+                "additionalProperties": false,
+                "properties": {
+                  "project": { "$ref": "#/definitions/project_id" },
+                  "meeting_type": {
+                    "enum": ["kickoff", "staffing", "daily", "task-review", "architecture-review", "retro", "release-gate"],
+                    "description": "Тип совещания по протоколу студии."
+                  },
+                  "topic": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 300,
+                    "description": "Тема совещания — что обсудить."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "action": { "const": "open_project" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["project"],
+                "additionalProperties": false,
+                "properties": {
+                  "project": { "$ref": "#/definitions/project_id" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "event_packet": {
+      "type": "object",
+      "description": "Пакет событий от ИИ: человек вставляет его в хаб, интерфейс показывает результат.",
+      "required": ["contract", "version", "kind", "context", "event", "payload"],
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "ui-team-packet",
+          "description": "Имя контракта — всегда ui-team-packet."
+        },
+        "version": {
+          "enum": ["1.0.0"],
+          "description": "Версия контракта пакета."
+        },
+        "kind": {
+          "const": "event",
+          "description": "Вид пакета — ответ ИИ."
+        },
+        "context": { "$ref": "#/definitions/context" },
+        "event": {
+          "enum": ["snapshot_refreshed", "gates_result", "hr_result", "meeting_launched", "project_info"],
+          "description": "Событие — что ИИ сделал по пакету действия."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Данные события; состав полей определяется самим событием."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "event": { "const": "snapshot_refreshed" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["generated_at", "files_total", "files_included", "checksum"],
+                "additionalProperties": false,
+                "properties": {
+                  "generated_at": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}",
+                    "description": "Метка времени нового снимка."
+                  },
+                  "files_total": { "type": "integer", "minimum": 0, "description": "Всего файлов в дереве снимка." },
+                  "files_included": { "type": "integer", "minimum": 0, "description": "Файлов с содержимым в снимке." },
+                  "checksum": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{12}$",
+                    "description": "Короткая чексумма манифеста (sha256, 12hex)."
+                  },
+                  "output": {
+                    "type": "string",
+                    "description": "Путь пересобранного хаба, например download/ui/команда.html."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "event": { "const": "gates_result" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["gates"],
+                "additionalProperties": false,
+                "properties": {
+                  "gates": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["name", "repo", "status"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": { "type": "string", "minLength": 1, "description": "Имя гейта, например studio-quality-gates." },
+                        "repo": {
+                          "enum": ["z-ai-platform", "z-ai-studio", "z-ai-pilot-s-0001", "UI-TEAMs"],
+                          "description": "Репозиторий, в котором прогнан гейт."
+                        },
+                        "status": { "enum": ["pass", "fail"], "description": "Результат прогона." },
+                        "findings": { "type": "integer", "minimum": 0, "description": "Число находок (необязательно)." },
+                        "details": { "type": "string", "maxLength": 2000, "description": "Краткая выжимка прогона (необязательно)." }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "event": { "const": "hr_result" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["hr_action", "role", "project"],
+                "additionalProperties": false,
+                "properties": {
+                  "hr_action": { "enum": ["assigned", "released"], "description": "Что сделано с ролью." },
+                  "role": { "$ref": "#/definitions/role_ref" },
+                  "project": { "$ref": "#/definitions/project_id" },
+                  "note": { "type": "string", "maxLength": 300, "description": "Комментарий отдела кадров (необязательно)." }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "event": { "const": "meeting_launched" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["meeting_id", "project", "output"],
+                "additionalProperties": false,
+                "properties": {
+                  "meeting_id": { "$ref": "#/definitions/meeting_id", "description": "Созданный протокол, например M-0006." },
+                  "project": { "$ref": "#/definitions/project_id" },
+                  "output": {
+                    "type": "string",
+                    "description": "Файл интерфейса совещания с вшитым запуском, например download/ui/Совещание.html."
+                  },
+                  "note": { "type": "string", "maxLength": 300, "description": "Что дальше (необязательно)." }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "event": { "const": "project_info" } } },
+          "then": {
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["project", "title", "status"],
+                "additionalProperties": false,
+                "properties": {
+                  "project": { "$ref": "#/definitions/project_id" },
+                  "title": { "type": "string", "minLength": 1, "description": "Название проекта." },
+                  "status": {
+                    "enum": ["intake", "discovery", "architecture", "development", "qa", "release-candidate", "released"],
+                    "description": "Стадия проекта по lifecycle."
+                  },
+                  "goal": { "type": "string", "description": "Цель первого релиза (необязательно)." },
+                  "tasks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["id", "role", "status"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": { "type": "string", "pattern": "^T-[0-9]{4}-[0-9]{3}$" },
+                        "role": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+                        "status": { "enum": ["todo", "in_progress", "review", "done", "blocked"] }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
