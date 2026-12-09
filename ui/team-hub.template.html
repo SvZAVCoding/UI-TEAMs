@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<!-- zai-template: v1
+version: 1.0.0
+updated: 2026-12-09
+description: Хаб «Команда» (UI-TEAMs, слой 3): самодостаточный HTML без сборки и сети — обзор песочницы, файлы со снимка, команда двух слоёв, совещания и мост к ИИ по контракту ui-team-packet. Снимок вшивается сборщиком tools/build_hub.py в тег team-snapshot. Дизайн — docs/design.md.
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Команда — управляющий интерфейс песочницы Z.AI: файлы, роли, совещания">
+<title>Команда — UI-TEAMs · слой 3</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --bg: #F3F4F6;
+  --surface: #FFFFFF;
+  --surface-2: #F9FAFB;
+  --surface-3: #F3F4F6;
+  --line: #E5E7EB;
+  --line-2: #D1D5DB;
+  --text: #111827;
+  --text-2: #4B5563;
+  --text-3: #6B7280;
+  --text-4: #9CA3AF;
+  --accent: #4338CA;
+  --accent-hover: #3730A3;
+  --accent-soft: #EEF2FF;
+  --accent-line: #C7D2FE;
+  --l1: #475569;
+  --l1-soft: #F1F5F9;
+  --l1-line: #CBD5E1;
+  --l2: #0F766E;
+  --l2-soft: #F0FDFA;
+  --l2-line: #99F6E4;
+  --ok: #15803D;
+  --ok-soft: #F0FDF4;
+  --ok-line: #BBF7D0;
+  --warn: #B45309;
+  --warn-soft: #FFFBEB;
+  --warn-line: #FDE68A;
+  --bad: #B91C1C;
+  --bad-soft: #FEF2F2;
+  --bad-line: #FECACA;
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, .05);
+  --shadow: 0 1px 3px rgba(17, 24, 39, .06), 0 10px 30px -14px rgba(17, 24, 39, .22);
+  --r-lg: 16px;
+  --r: 12px;
+  --r-sm: 8px;
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #0B1120;
+  --surface: #111827;
+  --surface-2: #16213A;
+  --surface-3: #1D2A47;
+  --line: #26324A;
+  --line-2: #33405C;
+  --text: #E5E7EB;
+  --text-2: #9CA3AF;
+  --text-3: #6B7280;
+  --text-4: #4B5563;
+  --accent: #818CF8;
+  --accent-hover: #A5B4FC;
+  --accent-soft: #1E1B4B;
+  --accent-line: #3730A3;
+  --l1: #94A3B8;
+  --l1-soft: #1E293B;
+  --l1-line: #334155;
+  --l2: #2DD4BF;
+  --l2-soft: #042F2E;
+  --l2-line: #115E59;
+  --ok: #4ADE80;
+  --ok-soft: #052E16;
+  --ok-line: #166534;
+  --warn: #FBBF24;
+  --warn-soft: #451A03;
+  --warn-line: #92400E;
+  --bad: #F87171;
+  --bad-soft: #450A0A;
+  --bad-line: #991B1B;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 10px 30px -14px rgba(0, 0, 0, .8);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+
+.icon { width: 18px; height: 18px; flex: none; }
+.icon-lg { width: 22px; height: 22px; }
+
+/* ---------- шапка ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 10px;
+  height: 56px; padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-logo {
+  width: 30px; height: 30px; border-radius: 9px; flex: none;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--l2));
+  color: #fff;
+}
+.brand-name { font-weight: 700; font-size: 15px; white-space: nowrap; }
+.brand-sub { font-size: 11px; color: var(--text-3); white-space: nowrap; }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 24px; padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; line-height: 1;
+  white-space: nowrap;
+}
+.chip-accent { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+.chip-ok { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok-line); }
+.chip-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-line); }
+.chip-bad { background: var(--bad-soft); color: var(--bad); border: 1px solid var(--bad-line); }
+.chip-l1 { background: var(--l1-soft); color: var(--l1); border: 1px solid var(--l1-line); }
+.chip-l2 { background: var(--l2-soft); color: var(--l2); border: 1px solid var(--l2-line); }
+.chip-plain { background: var(--surface-3); color: var(--text-2); border: 1px solid var(--line); }
+
+.icon-btn {
+  display: inline-grid; place-items: center;
+  width: 36px; height: 36px; border-radius: var(--r-sm);
+  background: transparent; border: 1px solid transparent;
+  color: var(--text-2); cursor: pointer;
+}
+.icon-btn:hover { background: var(--surface-3); color: var(--text); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 36px; padding: 0 14px;
+  border-radius: var(--r);
+  font-size: 13px; font-weight: 600;
+  border: 1px solid var(--line-2);
+  background: var(--surface); color: var(--text);
+  cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: var(--surface-3); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-sm { height: 30px; padding: 0 11px; font-size: 12.5px; }
+.btn-bad { color: var(--bad); border-color: var(--bad-line); }
+.btn-bad:hover { background: var(--bad-soft); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- каркас ---------- */
+.layout { display: flex; min-height: calc(100vh - 56px); }
+.sidenav {
+  width: 220px; flex: none; padding: 16px 10px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+.nav-item {
+  display: flex; align-items: center; gap: 11px;
+  width: 100%; height: 40px; padding: 0 12px;
+  border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--text-2);
+  font-size: 13.5px; font-weight: 600;
+  cursor: pointer; text-align: left;
+}
+.nav-item:hover { background: var(--surface-3); color: var(--text); }
+.nav-item[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.side-foot { margin-top: 18px; padding: 0 12px; display: grid; gap: 8px; }
+.side-note { font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
+.main { flex: 1; min-width: 0; padding: 20px clamp(12px, 3vw, 28px) 90px; max-width: 1160px; }
+
+.view { display: none; }
+.view.active { display: block; animation: rise .22s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.view-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 2px 0 16px; }
+.view-title { font-size: 20px; font-weight: 700; margin: 0; }
+.view-sub { font-size: 12.5px; color: var(--text-3); }
+
+.mobnav { display: none; }
+
+/* ---------- обзор ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px; border-radius: var(--r-lg);
+  background: var(--surface); border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+.stat-ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; }
+.stat-num { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.stat-label { font-size: 12px; color: var(--text-3); }
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+.card h3 { margin: 0 0 6px; font-size: 14.5px; }
+.card p { margin: 0; color: var(--text-2); font-size: 13px; }
+.section { margin-top: 26px; }
+.section-title { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 16px; font-weight: 650; }
+.section-sub { margin: 0 0 12px; font-size: 12.5px; color: var(--text-3); }
+.repo-line { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.repo-line:last-child { border-bottom: 0; }
+.repo-name { font-family: var(--mono); font-size: 12.5px; font-weight: 600; }
+.repo-desc { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.taskbar { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-top: 10px; }
+.taskbar > span { display: block; height: 100%; background: var(--ok); border-radius: 999px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 12.5px; margin: 8px 0 0; }
+.kv dt { color: var(--text-3); }
+.kv dd { margin: 0; font-weight: 600; text-align: right; word-break: break-all; }
+.mono { font-family: var(--mono); }
+
+/* ---------- файлы ---------- */
+.files-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.search-wrap { position: relative; flex: 1 1 240px; min-width: 180px; }
+.search-wrap .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-4); }
+#searchInput {
+  width: 100%; height: 38px;
+  padding: 0 12px 0 36px;
+  border-radius: var(--r);
+  border: 1px solid var(--line-2);
+  background: var(--surface); color: var(--text);
+  font: inherit;
+}
+#searchInput::placeholder { color: var(--text-4); }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r-sm); overflow: hidden; background: var(--surface); }
+.seg button {
+  height: 36px; padding: 0 12px; border: 0;
+  background: transparent; color: var(--text-2);
+  font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.seg button.on { background: var(--accent-soft); color: var(--accent); }
+.files-split { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 12px; align-items: start; }
+.tree-panel {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-lg); padding: 10px;
+  max-height: calc(100vh - 220px); overflow: auto;
+}
+.tree details { margin-left: 6px; }
+.tree details > summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: 7px;
+  padding: 4px 8px; border-radius: 6px;
+  font-size: 13px; font-weight: 600; color: var(--text);
+}
+.tree details > summary::-webkit-details-marker { display: none; }
+.tree details > summary:hover { background: var(--surface-3); }
+.tree .chev { width: 12px; height: 12px; color: var(--text-4); transition: transform .15s ease; flex: none; }
+.tree details[open] > summary .chev { transform: rotate(90deg); }
+.tree .dir-kids { margin-left: 14px; border-left: 1px solid var(--line); padding-left: 4px; }
+.tree .leaf {
+  display: flex; align-items: center; gap: 7px;
+  width: 100%; border: 0; background: transparent;
+  padding: 3.5px 8px; border-radius: 6px;
+  font-size: 12.5px; color: var(--text-2);
+  cursor: pointer; text-align: left;
+}
+.tree .leaf:hover { background: var(--surface-3); color: var(--text); }
+.tree .leaf.sel { background: var(--accent-soft); color: var(--accent); }
+.tree .leaf .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree .leaf .sz { font-size: 10.5px; color: var(--text-4); font-family: var(--mono); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dot-ok { background: var(--ok); }
+.dot-fail { background: var(--bad); }
+.dot-none { background: var(--line-2); }
+.viewer {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  min-height: 320px; display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.viewer-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.viewer-path { font-family: var(--mono); font-size: 12.5px; font-weight: 600; word-break: break-all; }
+.viewer-meta { font-size: 11.5px; color: var(--text-3); }
+.viewer-body { overflow: auto; max-height: calc(100vh - 300px); }
+.viewer-empty { padding: 40px 20px; text-align: center; color: var(--text-3); font-size: 13px; }
+.code { font-family: var(--mono); font-size: 12.5px; line-height: 1.55; }
+.code .ln { display: flex; }
+.code .ln::before {
+  counter-increment: ln; content: counter(ln);
+  flex: none; width: 44px; padding-right: 12px; text-align: right;
+  color: var(--text-4); user-select: none;
+}
+.code { counter-reset: ln; }
+.code .h { color: var(--accent); font-weight: 700; }
+.code .k { color: var(--l2); font-weight: 600; }
+.code .s { color: var(--warn); }
+.code .c { color: var(--text-4); }
+.code .b { font-weight: 700; }
+.code .tag { color: var(--l1); }
+.results { display: grid; gap: 6px; margin-top: 10px; }
+.result {
+  text-align: left; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--surface); padding: 8px 11px; cursor: pointer;
+}
+.result:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+.result-path { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.result-frag { font-family: var(--mono); font-size: 11.5px; color: var(--text-2); margin-top: 3px; word-break: break-all; }
+.result-frag mark { background: var(--warn-soft); color: var(--warn); border-radius: 3px; padding: 0 2px; }
+.count-line { font-size: 12px; color: var(--text-3); margin: 10px 2px 0; }
+
+/* ---------- команда ---------- */
+.team-tabs { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r-sm); overflow: hidden; background: var(--surface); margin-bottom: 14px; }
+.team-tabs button { height: 38px; padding: 0 16px; border: 0; background: transparent; font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.team-tabs button.on { background: var(--accent-soft); color: var(--accent); }
+.role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.role-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 13px 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 8px; }
+.role-top { display: flex; align-items: center; gap: 8px; }
+.role-name { font-weight: 700; font-size: 13.5px; }
+.role-slug { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+.role-zone { margin-left: auto; }
+.role-mandate { font-size: 12.5px; color: var(--text-2); flex: 1; }
+.role-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.role-actions { display: flex; gap: 8px; }
+.zones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+/* ---------- совещания ---------- */
+.meet-grid { display: grid; gap: 10px; }
+.meet-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.meet-head { width: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border: 0; background: transparent; cursor: pointer; text-align: left; }
+.meet-head:hover { background: var(--surface-3); }
+.meet-id { font-family: var(--mono); font-weight: 700; font-size: 13px; }
+.meet-meta { font-size: 11.5px; color: var(--text-3); margin-left: auto; }
+.meet-body { border-top: 1px solid var(--line); padding: 6px 16px 16px; max-height: 420px; overflow: auto; }
+.proto { font-size: 12.5px; }
+.proto h1, .proto h2, .proto h3 { font-size: 14px; margin: 14px 0 6px; }
+.proto h1 { font-size: 15.5px; }
+.proto p { margin: 6px 0; }
+.proto ul, .proto ol { margin: 6px 0; padding-left: 22px; }
+.proto code { font-family: var(--mono); font-size: 11.5px; background: var(--surface-3); border-radius: 4px; padding: 1px 5px; }
+.proto pre { background: var(--surface-3); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; overflow: auto; font-family: var(--mono); font-size: 11.5px; }
+.proto table { border-collapse: collapse; font-size: 11.5px; margin: 8px 0; }
+.proto th, .proto td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+.proto a { color: var(--accent); }
+
+/* ---------- модали ---------- */
+.backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(2, 6, 23, .55); display: none; }
+.backdrop.open { display: block; }
+.modal {
+  position: fixed; z-index: 61; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(86vh, 720px);
+  display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-lg); box-shadow: var(--shadow);
+}
+.modal[hidden] { display: none; }
+.modal-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.modal-title { font-weight: 700; font-size: 15px; margin: 0; }
+.modal-x { margin-left: auto; }
+.modal-body { padding: 14px 16px; overflow: auto; display: grid; gap: 12px; }
+.packet-pre {
+  margin: 0; padding: 12px 14px;
+  background: var(--surface-3); border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-family: var(--mono); font-size: 11.5px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word;
+  max-height: 320px; overflow: auto;
+}
+.hintbox { display: flex; gap: 10px; padding: 11px 13px; border-radius: var(--r-sm); background: var(--accent-soft); border: 1px solid var(--accent-line); font-size: 12.5px; color: var(--text); }
+.field { display: grid; gap: 5px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.field select, .field input[type="text"], .field textarea {
+  height: 38px; padding: 0 11px;
+  border-radius: var(--r-sm); border: 1px solid var(--line-2);
+  background: var(--surface); color: var(--text); font: inherit;
+}
+.field textarea { height: auto; min-height: 88px; padding: 9px 11px; resize: vertical; }
+.checks { display: grid; gap: 6px; }
+.check { display: flex; align-items: center; gap: 9px; font-size: 12.5px; padding: 5px 8px; border-radius: 6px; }
+.check.pass { color: var(--text-2); }
+.check.fail { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+.check .mark { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+.gates-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.gates-table th, .gates-table td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; }
+.gates-table th { background: var(--surface-3); font-size: 11.5px; }
+
+/* ---------- подвал ---------- */
+.foot {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: flex; align-items: center; gap: 10px;
+  height: 34px; padding: 0 16px;
+  background: var(--surface); border-top: 1px solid var(--line);
+  font-size: 11.5px; color: var(--text-3);
+}
+.foot .chk { cursor: pointer; border: 0; background: transparent; display: inline-flex; gap: 6px; align-items: center; padding: 3px 8px; border-radius: 6px; font: inherit; color: inherit; }
+.foot .chk:hover { background: var(--surface-3); }
+.foot .chk.ok { color: var(--ok); font-weight: 600; }
+.foot .chk.bad { color: var(--bad); font-weight: 600; }
+.foot .right { margin-left: auto; }
+
+/* ---------- мобильная раскладка ---------- */
+@media (max-width: 1023px) {
+  .sidenav { display: none; }
+  .main { padding-bottom: 120px; }
+  .mobnav {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: var(--surface); border-top: 1px solid var(--line);
+  }
+  .mobnav button {
+    flex: 1; height: 58px; border: 0; background: transparent;
+    display: grid; place-items: center; gap: 3px; align-content: center;
+    font-size: 10.5px; font-weight: 600; color: var(--text-3); cursor: pointer;
+  }
+  .mobnav button[aria-current="page"] { color: var(--accent); }
+  .foot { bottom: 58px; }
+  .foot .right { display: none; }
+  .brand-sub { display: none; }
+  #btnRefresh { display: none; }
+  #btnBridge span { display: none; }
+  #btnBridge { width: 36px; padding: 0; }
+  .topbar .chip { max-width: 26vw; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 420px) {
+  .topbar .chip { display: none; }
+}
+@media (max-width: 899px) {
+  .files-split { grid-template-columns: 1fr; }
+  .files-mode { display: inline-flex; }
+  .tree-panel { max-height: 46vh; }
+  .viewer-body { max-height: 60vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo" aria-hidden="true">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Команда</div>
+      <div class="brand-sub">UI-TEAMs · слой 3</div>
+    </div>
+  </div>
+  <span class="chip chip-accent" id="snapChip" title="Свежесть снимка песочницы">снимок…</span>
+  <div class="topbar-actions">
+    <button class="btn btn-sm" id="btnRefresh" type="button" title="Собрать пакет обновления снимка">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <span>Обновить снимок</span>
+    </button>
+    <button class="btn btn-sm" id="btnBridge" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span>Ответ ИИ</span>
+    </button>
+    <button class="icon-btn" id="btnHelp" type="button" aria-label="Как это работает">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </button>
+    <button class="icon-btn" id="btnTheme" type="button" aria-label="Сменить тему">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidenav" aria-label="Разделы хаба">
+    <button class="nav-item" data-view="overview" type="button" aria-current="page">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Обзор</span>
+    </button>
+    <button class="nav-item" data-view="files" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      <span>Файлы</span>
+    </button>
+    <button class="nav-item" data-view="team" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Команда</span>
+    </button>
+    <button class="nav-item" data-view="meetings" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span>Совещания</span>
+    </button>
+    <div class="side-foot">
+      <div class="side-note">Данные — вшитый снимок песочницы. Действия выполняет ИИ по пакетам <span class="mono">ui-team-packet</span>.</div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <!-- ОБЗОР -->
+    <section class="view active" id="view-overview" aria-label="Обзор песочницы">
+      <div class="view-head">
+        <h1 class="view-title">Обзор</h1>
+        <span class="view-sub" id="overviewSub">песочница одним взглядом</span>
+      </div>
+      <div class="stats" id="statsRow"></div>
+      <div class="section">
+        <h2 class="section-title">Снимок песочницы</h2>
+        <p class="section-sub">хаб показывает снимок, а не живую файловую систему — обновление через ИИ</p>
+        <div id="snapshotCard"></div>
+      </div>
+      <div class="section">
+        <h2 class="section-title">Репозитории</h2>
+        <p class="section-sub">три слоя платформы Z.AI на GitHub</p>
+        <div id="reposList"></div>
+      </div>
+      <div class="section">
+        <h2 class="section-title">Проекты студии</h2>
+        <p class="section-sub">брифы и доски воркспейсов P-XXXX</p>
+        <div class="grid-cards" id="projectsList"></div>
+      </div>
+      <div class="section">
+        <h2 class="section-title">Последние совещания</h2>
+        <p class="section-sub">протоколы M-XXXX</p>
+        <div id="meetRecent"></div>
+      </div>
+    </section>
+
+    <!-- ФАЙЛЫ -->
+    <section class="view" id="view-files" aria-label="Файлы песочницы">
+      <div class="view-head">
+        <h1 class="view-title">Файлы</h1>
+        <span class="view-sub" id="filesSub">дерево, содержимое, поиск и проверка шаблонов</span>
+      </div>
+      <div class="files-tools">
+        <div class="search-wrap">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="searchInput" type="text" placeholder="Поиск по имени или содержимому…" aria-label="Поиск файлов">
+        </div>
+        <div class="seg" role="group" aria-label="Режим поиска">
+          <button id="modeName" class="on" type="button">По имени</button>
+          <button id="modeContent" type="button">По содержимому</button>
+        </div>
+        <div class="seg" role="group" aria-label="Фильтр по шаблону">
+          <button id="tplAll" class="on" type="button">Все</button>
+          <button id="tplOk" type="button" title="Файлы со стандартом zai-template">Шаблон ✓</button>
+          <button id="tplFail" type="button" title="Файлы .md/.py без стандарта">Шаблон ✗</button>
+        </div>
+        <div class="seg" role="group" aria-label="Экспорт дерева">
+          <button id="expJson" type="button">JSON</button>
+          <button id="expCsv" type="button">CSV</button>
+        </div>
+        <div class="seg files-mode" role="group" aria-label="Панель на мобильном" id="filesModeChips" hidden>
+          <button id="paneTree" class="on" type="button">Дерево</button>
+          <button id="paneView" type="button">Просмотр</button>
+        </div>
+      </div>
+      <div class="files-split">
+        <div class="tree-panel" id="treeWrap">
+          <div class="tree" id="treeBox" role="tree" aria-label="Дерево файлов песочницы"></div>
+          <div class="count-line" id="treeCount"></div>
+        </div>
+        <div class="viewer" id="viewerWrap">
+          <div class="viewer-head" id="viewerHead" hidden>
+            <div>
+              <div class="viewer-path" id="viewerPath"></div>
+              <div class="viewer-meta" id="viewerMeta"></div>
+            </div>
+            <span id="viewerBadges" style="margin-left:auto; display:flex; gap:6px;"></span>
+          </div>
+          <div class="viewer-body" id="viewerBody">
+            <div class="viewer-empty" id="viewerEmpty">Выберите файл в дереве слева — хаб покажет содержимое из снимка.<br><span class="mono" style="font-size:11px">секреты, бинарники и файлы &gt;64 КБ остаются в дереве, но без содержимого</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="results" id="resultsBox" hidden></div>
+      <div class="count-line" id="resultsCount" hidden></div>
+    </section>
+
+    <!-- КОМАНДА -->
+    <section class="view" id="view-team" aria-label="Команда">
+      <div class="view-head">
+        <h1 class="view-title">Команда</h1>
+        <span class="view-sub" id="teamSub">34 роли двух слоёв — платформа и студия</span>
+      </div>
+      <div class="team-tabs" role="tablist" aria-label="Слои команды">
+        <button id="tabL1" type="button" role="tab" aria-selected="false">Слой 1 · платформа</button>
+        <button id="tabL2" class="on" type="button" role="tab" aria-selected="true">Слой 2 · студия</button>
+      </div>
+      <div class="zones" id="zonesBox"></div>
+      <div class="role-grid" id="roleGrid"></div>
+    </section>
+
+    <!-- СОВЕЩАНИЯ -->
+    <section class="view" id="view-meetings" aria-label="Совещания">
+      <div class="view-head">
+        <h1 class="view-title">Совещания</h1>
+        <span class="view-sub">протоколы M-XXXX и запуск «Совещания»</span>
+        <button class="btn btn-primary btn-sm" id="btnLaunch" type="button" style="margin-left:auto">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Совещание по проекту</span>
+        </button>
+      </div>
+      <div class="meet-grid" id="meetGrid"></div>
+    </section>
+  </main>
+</div>
+
+<nav class="mobnav" aria-label="Разделы хаба (мобильный)">
+  <button data-view="overview" type="button" aria-current="page">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span>Обзор</span>
+  </button>
+  <button data-view="files" type="button">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+    <span>Файлы</span>
+  </button>
+  <button data-view="team" type="button">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>Команда</span>
+  </button>
+  <button data-view="meetings" type="button">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    <span>Совещания</span>
+  </button>
+</nav>
+
+<footer class="foot">
+  <button class="chk" id="checksBtn" type="button" aria-label="Открыть самопроверки">
+    <span id="checksMark">Проверки: —</span>
+  </button>
+  <span class="right">UI-TEAMs v1.0.0 · контракт <span class="mono">ui-team-packet 1.0.0</span></span>
+</footer>
+
+<div class="backdrop" id="backdrop"></div>
+
+<!-- модаль пакета действия -->
+<div class="modal" id="packetModal" role="dialog" aria-modal="true" aria-labelledby="packetTitle" hidden>
+  <div class="modal-head">
+    <h2 class="modal-title" id="packetTitle">Пакет действия</h2>
+    <button class="icon-btn modal-x" id="packetClose" type="button" aria-label="Закрыть">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <pre class="packet-pre" id="packetPre"></pre>
+    <div class="hintbox">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none; margin-top:2px"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span>Скопируйте пакет и вставьте в чат ИИ. ИИ выполнит действие и ответит пакетом событий — вернитесь кнопкой «Ответ ИИ».</span>
+    </div>
+    <button class="btn btn-primary" id="packetCopy" type="button">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span id="packetCopyLabel">Скопировать пакет</span>
+    </button>
+  </div>
+</div>
+
+<!-- модаль моста: ответ ИИ -->
+<div class="modal" id="bridgeModal" role="dialog" aria-modal="true" aria-labelledby="bridgeTitle" hidden>
+  <div class="modal-head">
+    <h2 class="modal-title" id="bridgeTitle">Ответ ИИ</h2>
+    <button class="icon-btn modal-x" id="bridgeClose" type="button" aria-label="Закрыть">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="field">
+      <label for="bridgeInput">Вставьте ответный пакет ИИ (JSON)</label>
+      <textarea id="bridgeInput" rows="6" placeholder='{"contract":"ui-team-packet","kind":"event","event":"gates_result",…}'></textarea>
+    </div>
+    <button class="btn btn-primary" id="bridgeParse" type="button">Разобрать ответ</button>
+    <div id="bridgeResult"></div>
+  </div>
+</div>
+
+<!-- модаль самопроверок -->
+<div class="modal" id="checksModal" role="dialog" aria-modal="true" aria-labelledby="checksTitle" hidden>
+  <div class="modal-head">
+    <h2 class="modal-title" id="checksTitle">Самопроверки хаба</h2>
+    <button class="icon-btn modal-x" id="checksClose" type="button" aria-label="Закрыть">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="count-line" id="checksSummary" style="margin:0"></div>
+    <div class="checks" id="checksList"></div>
+    <button class="btn" id="checksRerun" type="button">Прогнать снова</button>
+  </div>
+</div>
+
+<!-- модаль назначения роли -->
+<div class="modal" id="assignModal" role="dialog" aria-modal="true" aria-labelledby="assignTitle" hidden>
+  <div class="modal-head">
+    <h2 class="modal-title" id="assignTitle">Назначить роль</h2>
+    <button class="icon-btn modal-x" id="assignClose" type="button" aria-label="Закрыть">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="field">
+      <label for="assignProject">Проект</label>
+      <select id="assignProject"></select>
+    </div>
+    <div class="hintbox">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none; margin-top:2px"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Отдел кадров выполнит назначение через <span class="mono">hr.py assign</span> и ответит пакетом <span class="mono">hr_result</span>.</span>
+    </div>
+    <button class="btn btn-primary" id="assignConfirm" type="button">Собрать пакет</button>
+  </div>
+</div>
+
+<!-- модаль запуска совещания -->
+<div class="modal" id="launchModal" role="dialog" aria-modal="true" aria-labelledby="launchTitle" hidden>
+  <div class="modal-head">
+    <h2 class="modal-title" id="launchTitle">Совещание по проекту</h2>
+    <button class="icon-btn modal-x" id="launchClose" type="button" aria-label="Закрыть">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="modal-body">
+    <div class="field">
+      <label for="launchProject">Проект</label>
+      <select id="launchProject"></select>
+    </div>
+    <div class="field">
+      <label for="launchType">Тип совещания</label>
+      <select id="launchType">
+        <option value="daily">daily — короткая сверка</option>
+        <option value="task-review">task-review — приёмка задач</option>
+        <option value="architecture-review">architecture-review — разбор архитектуры</option>
+        <option value="retro">retro — ретроспектива</option>
+        <option value="release-gate">release-gate — ворота релиза</option>
+        <option value="staffing">staffing — кадры</option>
+        <option value="kickoff">kickoff — старт проекта</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="launchTopic">Тема — что обсудить</label>
+      <input id="launchTopic" type="text" placeholder="Например: приёмка хаба v1.0.0" maxlength="300">
+    </div>
+    <div class="hintbox">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none; margin-top:2px"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span>ИИ созвон зал, проведёт совещание и вшит запуск в <span class="mono">Совещание.html</span> — файл должен лежать рядом с хабом (<a href="Совещание.html" id="launchOpenLink">открыть</a>).</span>
+    </div>
+    <button class="btn btn-primary" id="launchConfirm" type="button">Собрать пакет запуска</button>
+  </div>
+</div>
+
+<!-- модаль справки -->
+<div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="modal-head">
+    <h2 class="modal-title" id="helpTitle">Как это работает</h2>
+    <button class="icon-btn modal-x" id="helpClose" type="button" aria-label="Закрыть">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="modal-body" id="helpBody"></div>
+</div>
+
+<script type="application/json" id="team-snapshot">null</script>
+<script>
+'use strict';
+
+/* ================= данные снимка ================= */
+
+function loadSnapshot() {
+  var el = document.getElementById('team-snapshot');
+  if (!el) { return null; }
+  try { return JSON.parse(el.textContent); } catch (e) { return null; }
+}
+var SNAPSHOT = loadSnapshot();
+function meta() { return (SNAPSHOT && SNAPSHOT.meta) ? SNAPSHOT.meta : null; }
+function files() { return (SNAPSHOT && SNAPSHOT.files) ? SNAPSHOT.files : []; }
+function team() { return (SNAPSHOT && SNAPSHOT.team) ? SNAPSHOT.team : { layers: { 1: [], 2: [] }, assignments: [] }; }
+function meetings() { return (SNAPSHOT && SNAPSHOT.meetings) ? SNAPSHOT.meetings : []; }
+function projects() { return (SNAPSHOT && SNAPSHOT.projects) ? SNAPSHOT.projects : []; }
+function repos() { return (SNAPSHOT && SNAPSHOT.repos) ? SNAPSHOT.repos : []; }
+function snapshotAt() { var m = meta(); return (m && m.generated_at) ? m.generated_at : '1970-01-01T00:00:00'; }
+
+/* ================= утилиты ================= */
+
+function $(id) { return document.getElementById(id); }
+function esc(v) {
+  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function fmtBytes(n) {
+  if (n < 1024) { return n + ' Б'; }
+  if (n < 1024 * 1024) { return (n / 1024).toFixed(1) + ' КБ'; }
+  return (n / 1024 / 1024).toFixed(1) + ' МБ';
+}
+function fmtDate(iso) { return (iso || '').replace('T', ' · '); }
+var SKIP_NAMES = { binary: 'бинарник', secret: 'секрет', limit: 'лимит 64 КБ', budget: 'лимит снимка' };
+var TASK_NAMES = { todo: 'к выполнению', in_progress: 'в работе', review: 'на проверке', done: 'готово', blocked: 'заблокирована' };
+var MEET_NAMES = {
+  kickoff: 'кикофф', staffing: 'кадры', daily: 'сверка', 'task-review': 'приёмка задач',
+  'architecture-review': 'разбор архитектуры', retro: 'ретроспектива', 'release-gate': 'ворота релиза'
+};
+
+/* ================= тема ================= */
+
+var THEME_KEY = 'hub.theme';
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* приватный режим — просто не помним */ }
+}
+function initTheme() {
+  var saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) { /* нет доступа — берём системную */ }
+  if (saved !== 'dark' && saved !== 'light') {
+    saved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  }
+  applyTheme(saved);
+}
+function toggleTheme() {
+  var now = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(now);
+}
+
+/* ================= контракт ui-team-packet (зеркало схемы) ================= */
+
+var PACKET = {
+  contract: 'ui-team-packet',
+  version: '1.0.0',
+  actions: {
+    refresh_snapshot: { required: [], optional: { note: 'str' } },
+    run_gates: { required: ['repo'], enums: { repo: ['all', 'z-ai-platform', 'z-ai-studio', 'z-ai-pilot-s-0001', 'UI-TEAMs'] } },
+    assign_role: { required: ['role', 'project'] },
+    release_role: { required: ['role', 'project'] },
+    launch_meeting: { required: ['project', 'meeting_type', 'topic'], enums: { meeting_type: ['kickoff', 'staffing', 'daily', 'task-review', 'architecture-review', 'retro', 'release-gate'] } },
+    open_project: { required: ['project'] }
+  },
+  events: {
+    snapshot_refreshed: { required: ['generated_at', 'files_total', 'files_included', 'checksum'] },
+    gates_result: { required: ['gates'] },
+    hr_result: { required: ['hr_action', 'role', 'project'] },
+    meeting_launched: { required: ['meeting_id', 'project', 'output'] },
+    project_info: { required: ['project', 'title', 'status'] }
+  }
+};
+function isProjectId(v) { return typeof v === 'string' && /^P-\d{4}$/.test(v); }
+function isMeetingId(v) { return typeof v === 'string' && /^M-\d{4}$/.test(v); }
+function isRoleRef(v) {
+  return v && typeof v === 'object' && typeof v.slug === 'string' && /^[a-z0-9-]+$/.test(v.slug) &&
+    (v.layer === 1 || v.layer === 2) && Object.keys(v).length === 2;
+}
+function isChecksum(v) { return typeof v === 'string' && /^sha256:[0-9a-f]{12}$/.test(v); }
+
+function validateShape(kind, type, payload) {
+  var errors = [];
+  var defs = kind === 'action' ? PACKET.actions[type] : kind === 'event' ? PACKET.events[type] : null;
+  if (!defs) { return ['неизвестный ' + kind + ' «' + type + '»']; }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) { return ['payload должен быть объектом']; }
+  defs.required.forEach(function (key) {
+    if (!(key in payload)) { errors.push('payload.' + key + ': обязательное поле'); }
+  });
+  Object.keys(payload).forEach(function (key) {
+    if (defs.required.indexOf(key) === -1 && !(defs.optional && key in defs.optional)) {
+      errors.push('payload.' + key + ': лишнее поле');
+    }
+  });
+  if (defs.enums) {
+    Object.keys(defs.enums).forEach(function (key) {
+      if (key in payload && defs.enums[key].indexOf(payload[key]) === -1) {
+        errors.push('payload.' + key + ': недопустимое значение «' + payload[key] + '»');
+      }
+    });
+  }
+  if ('project' in payload && !isProjectId(payload.project)) { errors.push('payload.project: ожидается P-XXXX'); }
+  if ('meeting_id' in payload && !isMeetingId(payload.meeting_id)) { errors.push('payload.meeting_id: ожидается M-XXXX'); }
+  if ('role' in payload && !isRoleRef(payload.role)) { errors.push('payload.role: ожидается {slug, layer: 1|2}'); }
+  if ('checksum' in payload && !isChecksum(payload.checksum)) { errors.push('payload.checksum: ожидается sha256:12hex'); }
+  if ('topic' in payload && (typeof payload.topic !== 'string' || payload.topic.length < 3 || payload.topic.length > 300)) {
+    errors.push('payload.topic: строка 3–300 символов');
+  }
+  return errors;
+}
+
+function buildActionPacket(action, payload) {
+  var errors = validateShape('action', action, payload || {});
+  if (errors.length) { return { ok: false, errors: errors }; }
+  return {
+    ok: true,
+    packet: {
+      contract: PACKET.contract,
+      version: PACKET.version,
+      kind: 'action',
+      context: { source: 'team-hub', snapshot_at: snapshotAt() },
+      action: action,
+      payload: payload || {}
+    }
+  };
+}
+
+function validateEventPacket(pkt) {
+  if (!pkt || typeof pkt !== 'object') { return ['пакет не является объектом']; }
+  if (pkt.contract !== PACKET.contract) { return ['contract: ожидается ui-team-packet']; }
+  if (pkt.version !== PACKET.version) { return ['version: ожидается 1.0.0']; }
+  if (pkt.kind !== 'event') { return ['kind: ожидается event']; }
+  if (!pkt.context || pkt.context.source !== 'team-hub' ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(pkt.context.snapshot_at || '')) {
+    return ['context: ожидается source=team-hub и snapshot_at'];
+  }
+  return validateShape('event', pkt.event, pkt.payload);
+}
+
+/* ================= буфер обмена ================= */
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+  }
+  return Promise.resolve(legacyCopy(text));
+}
+function legacyCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+/* ================= модали ================= */
+
+var MODALS = ['packetModal', 'bridgeModal', 'checksModal', 'assignModal', 'launchModal', 'helpModal'];
+function anyModalOpen() { return MODALS.some(function (id) { return !$(id).hidden; }); }
+function closeAllModals() {
+  MODALS.forEach(function (id) { $(id).hidden = true; });
+  $('backdrop').classList.remove('open');
+}
+function openModal(id) {
+  closeAllModals();
+  $(id).hidden = false;
+  $('backdrop').classList.add('open');
+  var first = $(id).querySelector('select, input, textarea, button.btn');
+  if (first) { first.focus(); }
+}
+
+var currentPacket = null;
+function showPacket(title, built) {
+  if (!built.ok) {
+    $('packetTitle').textContent = title;
+    $('packetPre').textContent = built.errors.join('\n');
+    $('packetCopy').disabled = true;
+    $('packetCopyLabel').textContent = 'Исправьте поля';
+    openModal('packetModal');
+    return;
+  }
+  currentPacket = built.packet;
+  $('packetTitle').textContent = title;
+  $('packetPre').textContent = JSON.stringify(built.packet, null, 2);
+  $('packetCopy').disabled = false;
+  $('packetCopyLabel').textContent = 'Скопировать пакет';
+  openModal('packetModal');
+}
+
+/* ================= навигация ================= */
+
+var VIEWS = ['overview', 'files', 'team', 'meetings'];
+function switchView(name) {
+  if (VIEWS.indexOf(name) === -1) { return; }
+  VIEWS.forEach(function (v) { $('view-' + v).classList.toggle('active', v === name); });
+  document.querySelectorAll('[data-view]').forEach(function (btn) {
+    if (btn.getAttribute('data-view') === name) { btn.setAttribute('aria-current', 'page'); }
+    else { btn.removeAttribute('aria-current'); }
+  });
+  window.scrollTo(0, 0);
+}
+
+/* ================= обзор ================= */
+
+function statCard(icon, num, label, tone) {
+  return '<div class="stat"><div class="stat-ico" style="background:var(--' + tone + '-soft);color:var(--' + tone + ')">' + icon + '</div>' +
+    '<div><div class="stat-num">' + num + '</div><div class="stat-label">' + label + '</div></div></div>';
+}
+var ICON_BOX = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>';
+var ICON_PROJ = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>';
+var ICON_USERS = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+var ICON_CHAT = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+var ICON_FILE = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>';
+
+function renderOverview() {
+  var m = meta();
+  var assigned = team().assignments.length;
+  var roles = team().layers[1].length + team().layers[2].length;
+  $('statsRow').innerHTML =
+    statCard(ICON_BOX, repos().length, 'репозитория', 'accent') +
+    statCard(ICON_PROJ, projects().length, 'проекта студии', 'l2') +
+    statCard(ICON_USERS, roles + ' <span style="font-size:13px;font-weight:600">· назначено ' + assigned + '</span>', 'ролей двух слоёв', 'l1') +
+    statCard(ICON_CHAT, meetings().length, 'протоколов M-XXXX', 'warn') +
+    statCard(ICON_FILE, m ? m.files_total : '—', 'файлов в снимке', 'ok');
+
+  if (!m) {
+    $('snapshotCard').innerHTML = '<div class="card"><p>Снимок не вшит — соберите хаб командой <span class="mono">tools/build_hub.py</span>.</p></div>';
+  } else {
+    var sk = m.skipped || {};
+    var skLine = ['binary', 'secret', 'limit', 'budget'].map(function (k) {
+      return SKIP_NAMES[k] + ': ' + (sk[k] || 0);
+    }).join(' · ');
+    $('snapshotCard').innerHTML =
+      '<div class="card"><h3>Свежесть данных</h3>' +
+      '<dl class="kv">' +
+      '<dt>собран</dt><dd>' + esc(fmtDate(m.generated_at)) + '</dd>' +
+      '<dt>файлов</dt><dd>' + m.files_total + ' всего · ' + m.files_included + ' с содержимым</dd>' +
+      '<dt>содержимое</dt><dd>' + fmtBytes(m.content_bytes) + ' из ' + fmtBytes(m.limits.total) + '</dd>' +
+      '<dt>пропуски</dt><dd>' + esc(skLine) + '</dd>' +
+      '<dt>чексумма</dt><dd class="mono">' + esc(m.checksum) + '</dd>' +
+      '</dl>' +
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">' +
+      '<button class="btn btn-sm" id="ovRefresh" type="button">Обновить снимок</button>' +
+      '<button class="btn btn-sm" id="ovGates" type="button">Запустить гейты</button>' +
+      '</div></div>';
+    $('ovRefresh').addEventListener('click', function () { showPacket('Пакет: обновить снимок', buildActionPacket('refresh_snapshot', {})); });
+    $('ovGates').addEventListener('click', function () { showPacket('Пакет: запустить гейты', buildActionPacket('run_gates', { repo: 'all' })); });
+  }
+
+  $('reposList').innerHTML = repos().map(function (r) {
+    var chip = r.layer === 1 ? '<span class="chip chip-l1">слой ' + r.layer + '</span>' : r.layer === 2 ? '<span class="chip chip-l2">слой ' + r.layer + '</span>' : '<span class="chip chip-accent">слой ' + r.layer + '</span>';
+    return '<div class="repo-line"><div>' + chip + '</div><div style="flex:1;min-width:0"><div class="repo-name">' + esc(r.name) + '</div><div class="repo-desc">' + esc(r.description) + '</div></div><a class="btn btn-sm" href="' + esc(r.url) + '" target="_blank" rel="noopener">GitHub</a></div>';
+  }).join('');
+
+  $('projectsList').innerHTML = projects().map(function (p) {
+    var total = p.tasks.length;
+    var done = p.tasks.filter(function (t) { return t.status === 'done' || t.status === 'готово'; }).length;
+    var pct = total ? Math.round(done / total * 100) : 0;
+    var tasks = p.tasks.map(function (t) {
+      var tone = t.status === 'done' ? 'ok' : t.status === 'in_progress' ? 'warn' : t.status === 'blocked' ? 'bad' : 'plain';
+      return '<span class="chip chip-' + tone + '" title="' + esc(t.title) + '">' + esc(t.id) + '</span>';
+    }).join(' ');
+    return '<div class="card"><div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">' + esc(p.id) + ' · ' + esc(p.title) + '</h3><span class="chip chip-plain">' + esc(p.status) + '</span></div>' +
+      '<p>' + esc(p.goal) + '</p>' +
+      (total ? '<div class="taskbar"><span style="width:' + pct + '%"></span></div><p style="margin-top:6px;font-size:11.5px;color:var(--text-3)">задач: ' + total + ' · готово: ' + done + '</p><div class="role-tags" style="margin-top:8px">' + tasks + '</div>'
+        : '<p style="color:var(--text-3)">задач на доске нет</p>') + '</div>';
+  }).join('');
+
+  $('meetRecent').innerHTML = meetings().slice(-3).reverse().map(function (mt) {
+    var statusChip = mt.status === 'closed' ? '<span class="chip chip-ok">закрыто</span>' : '<span class="chip chip-warn">открыто</span>';
+    return '<button class="repo-line" type="button" data-goto-meeting="' + esc(mt.id) + '" style="width:100%;cursor:pointer;background:transparent;border-bottom:1px solid var(--line);font:inherit;text-align:left">' +
+      '<span class="meet-id mono">' + esc(mt.id) + '</span><div style="flex:1"><div class="repo-desc" style="color:var(--text)">' + esc(MEET_NAMES[mt.type] || mt.type) + ' · ' + esc(mt.project) + '</div><div class="repo-desc">' + esc(mt.date) + '</div></div>' + statusChip + '</button>';
+  }).join('') || '<p class="section-sub">протоколов пока нет</p>';
+  document.querySelectorAll('[data-goto-meeting]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      switchView('meetings');
+      var card = document.querySelector('[data-meet-card="' + btn.getAttribute('data-goto-meeting') + '"]');
+      if (card) { card.setAttribute('open', ''); card.scrollIntoView({ block: 'center' }); }
+    });
+  });
+}
+
+/* ================= файлы: дерево и просмотр ================= */
+
+var TREE_KEY = 'hub.tree';
+var state = { searchMode: 'name', tplFilter: 'all', currentFile: null, assign: null, teamTab: 2 };
+
+function loadTreeState() {
+  try { return JSON.parse(localStorage.getItem(TREE_KEY) || '{}'); } catch (e) { return {}; }
+}
+function saveTreeState(openMap) {
+  try { localStorage.setItem(TREE_KEY, JSON.stringify(openMap)); } catch (e) { /* приватный режим */ }
+}
+function buildTree(list) {
+  var root = { dirs: {}, files: [] };
+  list.forEach(function (f) {
+    var parts = f.path.split('/');
+    var node = root;
+    for (var i = 0; i < parts.length - 1; i++) {
+      if (!node.dirs[parts[i]]) { node.dirs[parts[i]] = { dirs: {}, files: [] }; }
+      node = node.dirs[parts[i]];
+    }
+    node.files.push(f);
+  });
+  return root;
+}
+function matchesFilters(f, query) {
+  if (state.tplFilter === 'ok' && f.tpl !== 'ok') { return false; }
+  if (state.tplFilter === 'fail' && f.tpl !== 'fail') { return false; }
+  if (query && f.path.toLowerCase().indexOf(query.toLowerCase()) === -1) { return false; }
+  return true;
+}
+function renderTree() {
+  var query = state.searchMode === 'name' ? $('searchInput').value.trim() : '';
+  var openMap = loadTreeState();
+  var count = { shown: 0 };
+
+  function dirHtml(name, node, dirPath) {
+    var kids = [];
+    Object.keys(node.dirs).sort().forEach(function (d) {
+      kids.push(dirHtml(d, node.dirs[d], dirPath ? dirPath + '/' + d : d));
+    });
+    node.files.sort(function (a, b) { return a.path < b.path ? -1 : 1; });
+    node.files.forEach(function (f) {
+      if (!matchesFilters(f, query)) { return; }
+      count.shown++;
+      var dot = f.tpl === 'ok' ? 'dot-ok' : f.tpl === 'fail' ? 'dot-fail' : 'dot-none';
+      var sel = state.currentFile === f.path ? ' sel' : '';
+      var title = f.skip_reason ? 'содержимое скрыто: ' + (SKIP_NAMES[f.skip_reason] || f.skip_reason) : 'открыть файл';
+      kids.push('<button class="leaf' + sel + '" type="button" role="treeitem" data-file="' + esc(f.path) + '" title="' + esc(title) + '">' +
+        '<span class="dot ' + dot + '"></span><span class="nm">' + esc(f.path.split('/').pop()) + '</span><span class="sz">' + fmtBytes(f.size) + '</span></button>');
+    });
+    if (!kids.length) { return ''; }
+    var isOpen = openMap[dirPath] || query ? ' open' : '';
+    return '<details' + isOpen + '><summary data-dir="' + esc(dirPath) + '"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg><span>' + esc(name) + '</span></summary><div class="dir-kids">' + kids.join('') + '</div></details>';
+  }
+
+  var tree = buildTree(files());
+  var html = Object.keys(tree.dirs).sort().map(function (d) { return dirHtml(d, tree.dirs[d], d); }).join('');
+  tree.files.forEach(function (f) {
+    if (!matchesFilters(f, query)) { return; }
+    count.shown++;
+    html += '<button class="leaf' + (state.currentFile === f.path ? ' sel' : '') + '" type="button" role="treeitem" data-file="' + esc(f.path) + '">' +
+      '<span class="dot ' + (f.tpl === 'ok' ? 'dot-ok' : f.tpl === 'fail' ? 'dot-fail' : 'dot-none') + '"></span><span class="nm">' + esc(f.path) + '</span><span class="sz">' + fmtBytes(f.size) + '</span></button>';
+  });
+  $('treeBox').innerHTML = html || '<div class="viewer-empty">Ничего не найдено — ослабьте фильтры.</div>';
+  $('treeCount').textContent = 'показано файлов: ' + count.shown + ' из ' + files().length;
+
+  $('treeBox').querySelectorAll('[data-dir]').forEach(function (sum) {
+    sum.addEventListener('toggle', function () {
+      var m = loadTreeState();
+      m[sum.getAttribute('data-dir')] = sum.parentElement.hasAttribute('open');
+      saveTreeState(m);
+    });
+  });
+  $('treeBox').querySelectorAll('[data-file]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      openFile(btn.getAttribute('data-file'));
+      showPane('view');
+    });
+  });
+}
+
+/* лёгкая подсветка: сначала экранирование, потом разметка известных токенов */
+function highlight(ext, raw) {
+  var text = esc(raw);
+  if (ext === '.md') {
+    text = text.replace(/^(#{1,6} .*)$/gm, '<span class="h">$1</span>')
+      .replace(/\*\*([^*]+)\*\*/g, '<span class="b">$1</span>')
+      .replace(/`([^`]+)`/g, '<span class="k">$1</span>');
+  } else if (ext === '.json' || ext === '.yaml' || ext === '.yml') {
+    text = text.replace(/^(\s*"?[\w.\-]+"?\s*):/gm, '<span class="k">$1</span>:')
+      .replace(/(&quot;[^&]*?&quot;)(?=\s*[,\n}])/g, '<span class="s">$1</span>')
+      .replace(/^(#.*)$/gm, '<span class="c">$1</span>');
+  } else if (ext === '.py' || ext === '.js') {
+    var kw = ext === '.py'
+      ? /\b(def|class|return|import|from|for|while|if|elif|else|try|except|raise|with|as|None|True|False|lambda|yield|in|not|and|or)\b/g
+      : /\b(function|const|let|var|return|if|else|for|while|new|class|typeof|in|of|null|true|false)\b/g;
+    text = text.split(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/).map(function (part) {
+      if (part.indexOf('&quot;') === 0 || part.indexOf('&#39;') === 0) { return '<span class="s">' + part + '</span>'; }
+      return part.replace(kw, '<span class="k">$1</span>');
+    }).join('')
+      .replace(/(^|\n)(\s*)(#[^\n]*)/g, '$1$2<span class="c">$3</span>')
+      .replace(/(^|\n)(\s*)(\/\/[^\n]*)/g, '$1$2<span class="c">$3</span>');
+  } else if (ext === '.html') {
+    text = text.replace(/(&lt;\/?[\w-]+|\/?&gt;)/g, '<span class="tag">$1</span>')
+      .replace(/([\w-]+)=(&quot;)/g, '<span class="k">$1</span>=$2');
+  }
+  return text;
+}
+
+function openFile(path) {
+  var f = files().filter(function (x) { return x.path === path; })[0];
+  if (!f) { return; }
+  state.currentFile = path;
+  $('treeBox').querySelectorAll('[data-file]').forEach(function (b) {
+    b.classList.toggle('sel', b.getAttribute('data-file') === path);
+  });
+  $('viewerHead').hidden = false;
+  $('viewerPath').textContent = path;
+  $('viewerMeta').textContent = fmtBytes(f.size) + ' · изменён ' + f.mtime + (f.skip_reason ? ' · содержимое скрыто (' + (SKIP_NAMES[f.skip_reason] || f.skip_reason) + ')' : '');
+  var tplChip = f.tpl === 'ok' ? '<span class="chip chip-ok">шаблон ✓</span>' : f.tpl === 'fail' ? '<span class="chip chip-bad">шаблон ✗</span>' : '<span class="chip chip-plain">без шаблона</span>';
+  $('viewerBadges').innerHTML = tplChip;
+  if (f.skip_reason || typeof f.content !== 'string') {
+    $('viewerBody').innerHTML = '<div class="viewer-empty">Содержимое файла не вшито в снимок.<br>Причина: <b>' + (SKIP_NAMES[f.skip_reason] || 'нет данных') + '</b>.<br><span style="font-size:11.5px">Так честно: секреты и тяжёлые файлы не попадают в страницу — обновите снимок, если нужен именно этот файл.</span></div>';
+    return;
+  }
+  var ext = (path.match(/\.[a-z0-9]+$/i) || [''])[0].toLowerCase();
+  var lines = f.content.split('\n').map(function (line) { return '<span class="ln">' + (highlight(ext, line) || ' ') + '</span>'; }).join('');
+  $('viewerBody').innerHTML = '<div class="code">' + lines + '</div>';
+}
+
+function searchContent(query) {
+  var q = query.toLowerCase();
+  var results = [];
+  if (q.length < 2) {
+    $('resultsBox').hidden = true;
+    $('resultsCount').hidden = true;
+    return;
+  }
+  files().forEach(function (f) {
+    if (typeof f.content !== 'string') { return; }
+    var lower = f.content.toLowerCase();
+    var pos = 0, hits = 0;
+    while (results.length < 200) {
+      var at = lower.indexOf(q, pos);
+      if (at === -1) { break; }
+      hits++;
+      if (hits <= 3) {
+        var from = Math.max(0, at - 40);
+        var frag = f.content.slice(from, at + q.length + 50).replace(/\s+/g, ' ');
+        results.push({
+          path: f.path, frag: esc(frag).replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '<mark>$&</mark>')
+        });
+      }
+      pos = at + q.length;
+    }
+  });
+  $('resultsBox').innerHTML = results.map(function (r) {
+    return '<button class="result" type="button" data-file="' + esc(r.path) + '"><div class="result-path">' + esc(r.path) + '</div><div class="result-frag">…' + r.frag + '…</div></button>';
+  }).join('');
+  $('resultsBox').hidden = false;
+  $('resultsCount').hidden = false;
+  $('resultsCount').textContent = 'найдено совпадений в файлах: ' + results.length + (results.length >= 200 ? ' (показаны первые 200)' : '');
+  $('resultsBox').querySelectorAll('[data-file]').forEach(function (btn) {
+    btn.addEventListener('click', function () { openFile(btn.getAttribute('data-file')); });
+  });
+}
+
+function exportTreeJson() {
+  var data = files().map(function (f) {
+    return { path: f.path, size: f.size, mtime: f.mtime, tpl: f.tpl, skip_reason: f.skip_reason || null };
+  });
+  return JSON.stringify(data, null, 2);
+}
+function exportTreeCsv() {
+  var rows = ['path;size;mtime;tpl;skip_reason'];
+  files().forEach(function (f) {
+    rows.push(f.path + ';' + f.size + ';' + f.mtime + ';' + f.tpl + ';' + (f.skip_reason || ''));
+  });
+  return rows.join('\n');
+}
+function download(name, text, type) {
+  var blob = new Blob([text], { type: type || 'text/plain' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+
+function showPane(pane) {
+  var narrow = window.innerWidth < 900;
+  $('filesModeChips').hidden = !narrow;
+  if (!narrow) {
+    $('treeWrap').style.display = '';
+    $('viewerWrap').style.display = '';
+    return;
+  }
+  $('treeWrap').style.display = pane === 'tree' ? '' : 'none';
+  $('viewerWrap').style.display = pane === 'view' ? '' : 'none';
+  $('paneTree').classList.toggle('on', pane === 'tree');
+  $('paneView').classList.toggle('on', pane === 'view');
+}
+
+/* ================= команда ================= */
+
+function renderTeam() {
+  var layer = state.teamTab;
+  $('tabL1').classList.toggle('on', layer === 1);
+  $('tabL2').classList.toggle('on', layer === 2);
+  $('tabL1').setAttribute('aria-selected', layer === 1);
+  $('tabL2').setAttribute('aria-selected', layer === 2);
+  var list = team().layers[layer] || [];
+  var assigned = {};
+  team().assignments.forEach(function (a) { (assigned[a.role] = assigned[a.role] || []).push(a.project); });
+
+  var zones = {};
+  list.forEach(function (r) { zones[r.zone || '—'] = (zones[r.zone || '—'] || 0) + 1; });
+  var zoneBusy = {};
+  team().assignments.forEach(function (a) { zoneBusy[a.role] = true; });
+  $('zonesBox').innerHTML = Object.keys(zones).sort().map(function (z) {
+    var busy = list.filter(function (r) { return r.zone === z && assigned[r.id]; }).length;
+    return '<span class="chip chip-' + (busy ? 'l2' : 'plain') + '">' + esc(z) + ': ' + busy + '/' + zones[z] + ' занято</span>';
+  }).join('');
+
+  $('roleGrid').innerHTML = list.map(function (r) {
+    var projChips = (assigned[r.id] || []).map(function (p) { return '<span class="chip chip-l2">' + esc(p) + '</span>'; }).join(' ');
+    var tags = projChips;
+    if (r.academy) { tags += ' <span class="chip chip-plain" title="статус Академии">' + esc(r.academy) + '</span>'; }
+    var actions = '';
+    if (layer === 2) {
+      actions = (assigned[r.id] || []).length
+        ? '<div class="role-actions"><button class="btn btn-sm" type="button" data-assign="' + esc(r.id) + '">Назначить</button><button class="btn btn-sm btn-bad" type="button" data-release="' + esc(r.id) + '">Снять</button></div>'
+        : '<div class="role-actions"><button class="btn btn-sm btn-primary" type="button" data-assign="' + esc(r.id) + '">Назначить</button></div>';
+    }
+    return '<div class="card role-card">' +
+      '<div class="role-top"><div><div class="role-name">' + esc(r.name || r.id) + '</div><div class="role-slug">' + esc(r.id) + '</div></div><span class="chip ' + (layer === 1 ? 'chip-l1' : 'chip-l2') + ' role-zone">слой ' + layer + '</span></div>' +
+      '<div class="role-mandate">' + esc(r.mandate || '—') + '</div>' +
+      '<div class="role-tags">' + (tags || '<span class="chip chip-plain">свободна</span>') + '</div>' +
+      actions + '</div>';
+  }).join('');
+
+  document.querySelectorAll('[data-assign]').forEach(function (btn) {
+    btn.addEventListener('click', function () { openAssign(btn.getAttribute('data-assign'), 'assign'); });
+  });
+  document.querySelectorAll('[data-release]').forEach(function (btn) {
+    btn.addEventListener('click', function () { openAssign(btn.getAttribute('data-release'), 'release'); });
+  });
+}
+
+function openAssign(roleId, mode) {
+  state.assign = { role: roleId, mode: mode };
+  var options = projects().map(function (p) {
+    return '<option value="' + esc(p.id) + '">' + esc(p.id) + ' · ' + esc(p.title) + '</option>';
+  }).join('');
+  $('assignProject').innerHTML = options;
+  var r = team().layers[2].filter(function (x) { return x.id === roleId; })[0] || { name: roleId };
+  $('assignTitle').textContent = (mode === 'assign' ? 'Назначить роль: ' : 'Снять роль: ') + (r.name || r.id);
+  $('assignConfirm').textContent = mode === 'assign' ? 'Собрать пакет назначения' : 'Собрать пакет снятия';
+  openModal('assignModal');
+}
+
+/* ================= совещания ================= */
+
+function mdLite(raw) {
+  var lines = raw.split('\n');
+  var html = [];
+  var inCode = false, listMode = null, tableRows = [];
+  function flushTable() {
+    if (!tableRows.length) { return; }
+    var rows = tableRows.filter(function (row) { return !/^\|[\s:|-]+\|$/.test(row); });
+    if (rows.length) {
+      html.push('<table><tr>' + rows[0].split('|').slice(1, -1).map(function (c) { return '<th>' + c.trim() + '</th>'; }).join('') + '</tr>' +
+        rows.slice(1).map(function (row) {
+          return '<tr>' + row.split('|').slice(1, -1).map(function (c) { return '<td>' + c.trim() + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</table>');
+    }
+    tableRows = [];
+  }
+  lines.forEach(function (rawLine) {
+    var line = esc(rawLine.replace(/\t/g, '  '));
+    if (/^```/.test(line)) {
+      if (tableRows.length) { flushTable(); }
+      html.push(inCode ? '</pre>' : '<pre>');
+      inCode = !inCode;
+      return;
+    }
+    if (inCode) { html.push(line); return; }
+    if (/^\|/.test(line)) { tableRows.push(line); return; }
+    if (tableRows.length) { flushTable(); }
+    var h = line.match(/^(#{1,3})\s+(.*)$/);
+    if (h) { html.push('<h' + h[1].length + '>' + h[2] + '</h' + h[1].length + '>'); return; }
+    if (/^\s*[-*]\s+/.test(line)) {
+      if (listMode !== 'ul') { if (listMode) { html.push('</' + listMode + '>'); } html.push('<ul>'); listMode = 'ul'; }
+      html.push('<li>' + line.replace(/^\s*[-*]\s+/, '') + '</li>');
+      return;
+    }
+    if (/^\s*\d+\.\s+/.test(line)) {
+      if (listMode !== 'ol') { if (listMode) { html.push('</' + listMode + '>'); } html.push('<ol>'); listMode = 'ol'; }
+      html.push('<li>' + line.replace(/^\s*\d+\.\s+/, '') + '</li>');
+      return;
+    }
+    if (listMode) { html.push('</' + listMode + '>'); listMode = null; }
+    if (/^(---+|___+)\s*$/.test(line)) { html.push('<hr>'); return; }
+    if (!line.trim()) { html.push(''); return; }
+    html.push('<p>' + line
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>') + '</p>');
+  });
+  if (listMode) { html.push('</' + listMode + '>'); }
+  if (tableRows.length) { flushTable(); }
+  if (inCode) { html.push('</pre>'); }
+  return html.join('\n');
+}
+
+function renderMeetings() {
+  $('meetGrid').innerHTML = meetings().map(function (mt, i) {
+    var statusChip = mt.status === 'closed' ? '<span class="chip chip-ok">закрыто</span>' : '<span class="chip chip-warn">открыто</span>';
+    return '<details class="meet-card" data-meet-card="' + esc(mt.id) + '"' + (i === meetings().length - 1 ? ' open' : '') + '>' +
+      '<summary class="meet-head"><span class="meet-id">' + esc(mt.id) + '</span><span class="chip chip-plain">' + esc(MEET_NAMES[mt.type] || mt.type) + '</span><span class="chip chip-accent">' + esc(mt.project) + '</span>' + statusChip + '<span class="meet-meta">' + esc(mt.date) + '</span></summary>' +
+      '<div class="meet-body"><div class="proto">' + mdLite(mt.content) + '</div></div></details>';
+  }).join('') || '<p class="section-sub">протоколов нет — снимок пуст или студия ещё не совещалась</p>';
+}
+
+function openLaunch() {
+  $('launchProject').innerHTML = projects().map(function (p) {
+    return '<option value="' + esc(p.id) + '">' + esc(p.id) + ' · ' + esc(p.title) + '</option>';
+  }).join('');
+  $('launchTopic').value = '';
+  openModal('launchModal');
+}
+
+/* ================= мост: ответ ИИ ================= */
+
+function renderEvent(pkt) {
+  var p = pkt.payload;
+  if (pkt.event === 'snapshot_refreshed') {
+    var same = meta() && meta().checksum === p.checksum;
+    return '<div class="card"><h3>Снимок обновлён</h3><dl class="kv">' +
+      '<dt>собран</dt><dd>' + esc(fmtDate(p.generated_at)) + '</dd>' +
+      '<dt>файлов</dt><dd>' + p.files_total + ' всего · ' + p.files_included + ' с содержимым</dd>' +
+      '<dt>чексумма</dt><dd class="mono">' + esc(p.checksum) + (same ? ' (та же)' : '') + '</dd>' +
+      (p.output ? '<dt>файл</dt><dd class="mono">' + esc(p.output) + '</dd>' : '') +
+      '</dl><p style="margin-top:10px">Перезагрузите страницу (F5) — хаб подхватит новый снимок.</p></div>';
+  }
+  if (pkt.event === 'gates_result') {
+    var rows = p.gates.map(function (g) {
+      var status = g.status === 'pass' ? '<span class="chip chip-ok">pass</span>' : '<span class="chip chip-bad">fail</span>';
+      return '<tr><td>' + esc(g.name) + '</td><td class="mono">' + esc(g.repo) + '</td><td>' + status + '</td><td>' + (g.findings != null ? g.findings : '') + '</td><td>' + esc(g.details || '') + '</td></tr>';
+    }).join('');
+    return '<div class="card"><h3>Гейты</h3><table class="gates-table"><tr><th>гейт</th><th>репозиторий</th><th>статус</th><th>находок</th><th>детали</th></tr>' + rows + '</table></div>';
+  }
+  if (pkt.event === 'hr_result') {
+    return '<div class="card"><h3>Кадровое подтверждение</h3><p>Роль <b>' + esc(p.role.slug) + '</b> (слой ' + p.role.layer + ') ' +
+      (p.hr_action === 'assigned' ? 'назначена на' : 'снята с') + ' <b>' + esc(p.project) + '</b>.</p>' +
+      (p.note ? '<p>' + esc(p.note) + '</p>' : '') + '<p>Обновите снимок, чтобы карточка команды показала это назначение.</p></div>';
+  }
+  if (pkt.event === 'meeting_launched') {
+    return '<div class="card"><h3>Совещание запущено</h3><p>' + esc(p.meeting_id) + ' по проекту ' + esc(p.project) + '.</p>' +
+      '<p>Интерфейс с вшитым запуском: <span class="mono">' + esc(p.output) + '</span></p>' +
+      (p.note ? '<p>' + esc(p.note) + '</p>' : '') + '</div>';
+  }
+  if (pkt.event === 'project_info') {
+    var tasks = (p.tasks || []).map(function (t) {
+      return '<span class="chip chip-plain">' + esc(t.id) + ' · ' + esc(t.role) + ' · ' + (TASK_NAMES[t.status] || t.status) + '</span>';
+    }).join(' ');
+    return '<div class="card"><h3>' + esc(p.project) + ' · ' + esc(p.title) + '</h3><p>' + esc(p.goal || '') + '</p><p><span class="chip chip-plain">' + esc(p.status) + '</span></p><div class="role-tags">' + tasks + '</div></div>';
+  }
+  return '<div class="card"><p>Неизвестное событие.</p></div>';
+}
+
+function parseBridge() {
+  var raw = $('bridgeInput').value.trim();
+  var box = $('bridgeResult');
+  if (!raw) { box.innerHTML = '<p style="color:var(--bad)">Вставьте JSON пакета событий.</p>'; return; }
+  var pkt;
+  try { pkt = JSON.parse(raw); } catch (e) {
+    box.innerHTML = '<p style="color:var(--bad)">Это не JSON: ' + esc(e.message) + '</p>';
+    return;
+  }
+  var errors = validateEventPacket(pkt);
+  if (errors.length) {
+    box.innerHTML = '<p style="color:var(--bad);font-weight:600">Пакет не прошёл проверку контракта:</p><ul>' +
+      errors.map(function (e2) { return '<li>' + esc(e2) + '</li>'; }).join('') + '</ul>';
+    return;
+  }
+  box.innerHTML = renderEvent(pkt);
+}
+
+/* ================= самопроверки ================= */
+
+var SECRET_RES = [/ghp_[A-Za-z0-9]{16,}/, /github_pat_[A-Za-z0-9_]{16,}/, /sk-[A-Za-z0-9]{16,}/, /AKIA[0-9A-Z]{16}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
+
+var CHECKS = [
+  ['снимок: вшит и распарсен', function () { return !!SNAPSHOT; }],
+  ['снимок: метка времени ISO', function () { return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(snapshotAt()); }],
+  ['снимок: чексумма sha256:12hex', function () { return !!meta() && isChecksum(meta().checksum); }],
+  ['снимок: список файлов непустой', function () { return files().length > 0; }],
+  ['снимок: у записей есть path/size/mtime', function () {
+    return files().every(function (f) { return typeof f.path === 'string' && typeof f.size === 'number' && typeof f.mtime === 'string'; }); }],
+  ['снимок: пути относительные', function () { return files().every(function (f) { return f.path.indexOf('/') !== 0 && f.path.indexOf('..') !== 0; }); }],
+  ['снимок: секретных паттернов в содержимом нет', function () {
+    return files().every(function (f) { return typeof f.content !== 'string' || !SECRET_RES.some(function (r) { return r.test(f.content); }); }); }],
+  ['снимок: содержимое в пределах 64 КБ', function () {
+    return files().every(function (f) { return typeof f.content !== 'string' || f.content.length <= 65536; }); }],
+  ['снимок: пропуски посчитаны', function () { return !!meta() && meta().skipped && meta().files_total >= meta().files_included; }],
+  ['команда: слой 1 — 17 ролей', function () { return team().layers[1].length === 17; }],
+  ['команда: слой 2 — 17 ролей', function () { return team().layers[2].length === 17; }],
+  ['команда: у ролей слоя 2 есть зоны', function () { return team().layers[2].every(function (r) { return !!r.zone; }); }],
+  ['команда: назначения ссылаются на роли слоя 2', function () {
+    var ids = team().layers[2].map(function (r) { return r.id; });
+    return team().assignments.every(function (a) { return ids.indexOf(a.role) !== -1 && isProjectId(a.project); }); }],
+  ['совещания: протоколов не меньше пяти', function () { return meetings().length >= 5; }],
+  ['совещания: отсортированы по номеру', function () {
+    return meetings().every(function (m, i, arr) { return i === 0 || arr[i - 1].id <= m.id; }); }],
+  ['совещания: M-0005 содержит решения', function () {
+    var m = meetings().filter(function (x) { return x.id === 'M-0005'; })[0];
+    return !!m && m.content.indexOf('## Решения') !== -1; }],
+  ['проекты: воркспейсы есть', function () { return projects().length >= 1; }],
+  ['проекты: у P-0002 есть задачи', function () {
+    var p = projects().filter(function (x) { return x.id === 'P-0002'; })[0];
+    return !!p && p.tasks.length >= 1; }],
+  ['проекты: задачи P-0002 по маске T-0002-NNN', function () {
+    var p = projects().filter(function (x) { return x.id === 'P-0002'; })[0];
+    return !!p && p.tasks.every(function (t) { return /^T-0002-\d{3}$/.test(t.id); }); }],
+  ['репозитории: четыре записи', function () { return repos().length === 4; }],
+  ['навигация: все 4 модуля переключаются', function () {
+    var ok = true;
+    VIEWS.forEach(function (v) {
+      switchView(v);
+      ok = ok && $('view-' + v).classList.contains('active');
+    });
+    switchView('overview');
+    return ok; }],
+  ['обзор: пять карточек-показателей', function () { return $('statsRow').children.length === 5; }],
+  ['обзор: карточки проектов отрисованы', function () { return $('projectsList').children.length === projects().length && projects().length > 0; }],
+  ['обзор: последние совещания показаны', function () { return $('meetRecent').children.length >= 1; }],
+  ['файлы: дерево построено с папками', function () { return $('treeBox').querySelectorAll('details').length > 3; }],
+  ['файлы: листья-файлы кликабельны', function () { return $('treeBox').querySelectorAll('[data-file]').length > 10; }],
+  ['файлы: состояние дерева помнится', function () {
+    saveTreeState({ 'проверка': true });
+    var ok = loadTreeState()['проверка'] === true;
+    saveTreeState({});
+    return ok; }],
+  ['файлы: открытие файла показывает путь', function () {
+    var f = files().filter(function (x) { return typeof x.content === 'string' && x.content.indexOf('\n') !== -1; })[0];
+    if (!f) { return false; }
+    openFile(f.path);
+    return $('viewerPath').textContent === f.path; }],
+  ['файлы: нумерация строк работает', function () {
+    return $('viewerBody').querySelectorAll('.code .ln').length > 1; }],
+  ['файлы: бейдж шаблона у файла', function () {
+    return $('viewerBadges').textContent.indexOf('шаблон') !== -1; }],
+  ['файлы: секретные записи без содержимого', function () {
+    return files().every(function (f) { return f.skip_reason !== 'secret' || typeof f.content !== 'string'; }); }],
+  ['файлы: поиск по имени фильтрует дерево', function () {
+    var saved = $('searchInput').value;
+    $('searchInput').value = 'brief';
+    renderTree();
+    var m = $('treeCount').textContent.match(/показано файлов: (\d+) из (\d+)/);
+    $('searchInput').value = saved;
+    renderTree();
+    return m && +m[1] > 0 && +m[1] < +m[2]; }],
+  ['файлы: поиск по содержимому находит', function () {
+    searchContent('ui-team-packet');
+    var found = !$('resultsBox').hidden && $('resultsBox').children.length > 0;
+    $('resultsBox').hidden = true;
+    $('resultsCount').hidden = true;
+    return found; }],
+  ['файлы: поиск без совпадений пуст', function () {
+    searchContent('zzzz-нет-такого-текста-xyz');
+    var empty = $('resultsBox').children.length === 0 && /0/.test($('resultsCount').textContent);
+    $('resultsBox').hidden = true;
+    $('resultsCount').hidden = true;
+    return empty; }],
+  ['файлы: фильтр «шаблон ✓» сужает список', function () {
+    var saved = state.tplFilter;
+    state.tplFilter = 'ok';
+    renderTree();
+    var m = $('treeCount').textContent.match(/показано файлов: (\d+) из (\d+)/);
+    state.tplFilter = saved;
+    renderTree();
+    return m && +m[1] > 0 && +m[1] < +m[2]; }],
+  ['файлы: экспорт JSON валиден', function () {
+    var data = JSON.parse(exportTreeJson());
+    return Array.isArray(data) && data.length === files().length; }],
+  ['файлы: экспорт CSV с заголовком', function () {
+    return exportTreeCsv().indexOf('path;size;mtime;tpl;skip_reason') === 0; }],
+  ['команда: слой 1 — 17 карточек', function () {
+    state.teamTab = 1; renderTeam();
+    var n = $('roleGrid').children.length;
+    state.teamTab = 2; renderTeam();
+    return n === 17; }],
+  ['команда: слой 2 — 17 карточек', function () { return $('roleGrid').children.length === 17; }],
+  ['команда: зоны ответственности показаны', function () { return $('zonesBox').children.length > 0; }],
+  ['команда: кнопки назначения есть', function () { return document.querySelectorAll('[data-assign]').length === 17; }],
+  ['команда: пакет назначения валиден', function () {
+    return buildActionPacket('assign_role', { role: { slug: 'producer', layer: 2 }, project: 'P-0002' }).ok; }],
+  ['команда: пакет снятия валиден', function () {
+    return buildActionPacket('release_role', { role: { slug: 'producer', layer: 2 }, project: 'P-0002' }).ok; }],
+  ['команда: пакет без роли отклонён', function () {
+    return !buildActionPacket('assign_role', { project: 'P-0002' }).ok; }],
+  ['совещания: список протоколов отрисован', function () { return $('meetGrid').children.length >= 5; }],
+  ['совещания: последний протокол раскрыт', function () {
+    var cards = $('meetGrid').querySelectorAll('[data-meet-card]');
+    return cards[cards.length - 1].hasAttribute('open'); }],
+  ['совещания: протокол отрисован из markdown', function () {
+    return !!$('meetGrid').querySelector('.proto h1,h2,h3,table,ul'); }],
+  ['совещания: пакет запуска валиден', function () {
+    return buildActionPacket('launch_meeting', { project: 'P-0002', meeting_type: 'task-review', topic: 'Приёмка хаба v1.0.0' }).ok; }],
+  ['совещания: короткая тема отклонена', function () {
+    return !buildActionPacket('launch_meeting', { project: 'P-0002', meeting_type: 'retro', topic: 'ab' }).ok; }],
+  ['мост: пакет refresh_snapshot валиден', function () { return buildActionPacket('refresh_snapshot', {}).ok; }],
+  ['мост: пакет run_gates repo=all валиден', function () { return buildActionPacket('run_gates', { repo: 'all' }).ok; }],
+  ['мост: чужой репозиторий отклонён', function () { return !buildActionPacket('run_gates', { repo: 'z-ai-staging' }).ok; }],
+  ['мост: пакет open_project валиден', function () { return buildActionPacket('open_project', { project: 'P-0001' }).ok; }],
+  ['мост: контекст несёт snapshot_at', function () {
+    var b = buildActionPacket('refresh_snapshot', {});
+    return b.ok && b.packet.context.source === 'team-hub' && b.packet.context.snapshot_at === snapshotAt(); }],
+  ['мост: event gates_result принимается', function () {
+    return validateEventPacket({
+      contract: 'ui-team-packet', version: '1.0.0', kind: 'event',
+      context: { source: 'team-hub', snapshot_at: snapshotAt() },
+      event: 'gates_result',
+      payload: { gates: [{ name: 'ui-teams-gates', repo: 'UI-TEAMs', status: 'pass' }] }
+    }).length === 0; }],
+  ['мост: битый event отклонён', function () {
+    return validateEventPacket({
+      contract: 'ui-team-packet', version: '1.0.0', kind: 'event',
+      context: { source: 'team-hub', snapshot_at: snapshotAt() },
+      event: 'snapshot_refreshed', payload: { generated_at: 'сегодня' }
+    }).length > 0; }],
+  ['мост: гейты рендерятся таблицей', function () {
+    return renderEvent({
+      contract: 'ui-team-packet', version: '1.0.0', kind: 'event',
+      context: { source: 'team-hub', snapshot_at: snapshotAt() },
+      event: 'gates_result',
+      payload: { gates: [{ name: 'ui-teams-gates', repo: 'UI-TEAMs', status: 'pass', findings: 0 }] }
+    }).indexOf('gates-table') !== -1; }],
+  ['тема: переключается и помнится', function () {
+    var before = document.documentElement.getAttribute('data-theme');
+    toggleTheme();
+    var after = document.documentElement.getAttribute('data-theme');
+    var stored = localStorage.getItem('hub.theme');
+    toggleTheme();
+    return before !== after && stored === after; }]
+];
+
+function runChecks() {
+  var results = CHECKS.map(function (c) {
+    var pass = false;
+    try { pass = !!c[1](); } catch (e) { pass = false; }
+    return { name: c[0], pass: pass };
+  });
+  var passed = results.filter(function (r) { return r.pass; }).length;
+  var all = results.length;
+  $('checksList').innerHTML = results.map(function (r) {
+    return '<div class="check ' + (r.pass ? 'pass' : 'fail') + '"><span class="mark">' +
+      (r.pass ? '<span style="color:var(--ok)">✓</span>' : '<span style="color:var(--bad)">✗</span>') +
+      '</span><span>' + esc(r.name) + '</span></div>';
+  }).join('');
+  $('checksSummary').textContent = 'пройдено: ' + passed + ' из ' + all + ' — ' + (passed === all ? 'все зелёные' : 'есть красные');
+  var btn = $('checksBtn');
+  btn.className = 'chk ' + (passed === all ? 'ok' : 'bad');
+  $('checksMark').textContent = 'Проверки: ' + passed + '/' + all + (passed === all ? ' ✓' : ' ✗');
+  return results;
+}
+
+/* ================= события и запуск ================= */
+
+function bindEvents() {
+  document.querySelectorAll('[data-view]').forEach(function (btn) {
+    btn.addEventListener('click', function () { switchView(btn.getAttribute('data-view')); });
+  });
+  $('btnTheme').addEventListener('click', toggleTheme);
+  $('btnHelp').addEventListener('click', function () { openModal('helpModal'); });
+  $('btnRefresh').addEventListener('click', function () {
+    showPacket('Пакет: обновить снимок', buildActionPacket('refresh_snapshot', {}));
+  });
+  $('btnBridge').addEventListener('click', function () {
+    $('bridgeResult').innerHTML = '';
+    openModal('bridgeModal');
+  });
+  $('bridgeParse').addEventListener('click', parseBridge);
+  $('packetCopy').addEventListener('click', function () {
+    if (!currentPacket) { return; }
+    copyText(JSON.stringify(currentPacket, null, 2)).then(function (ok) {
+      $('packetCopyLabel').textContent = ok ? 'Скопировано ✓' : 'Не вышло — выделите текст вручную';
+    });
+  });
+  MODALS.forEach(function (id) {
+    var close = $(id).querySelector('.modal-x');
+    if (close) { close.addEventListener('click', closeAllModals); }
+  });
+  $('backdrop').addEventListener('click', closeAllModals);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && anyModalOpen()) { closeAllModals(); }
+    if (e.key === '/' && !anyModalOpen() && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      switchView('files');
+      $('searchInput').focus();
+    }
+  });
+
+  var searchTimer = null;
+  $('searchInput').addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () {
+      if (state.searchMode === 'name') { renderTree(); }
+      else { searchContent($('searchInput').value.trim()); }
+    }, 120);
+  });
+  $('modeName').addEventListener('click', function () {
+    state.searchMode = 'name';
+    $('modeName').classList.add('on'); $('modeContent').classList.remove('on');
+    renderTree();
+    $('resultsBox').hidden = true; $('resultsCount').hidden = true;
+  });
+  $('modeContent').addEventListener('click', function () {
+    state.searchMode = 'content';
+    $('modeContent').classList.add('on'); $('modeName').classList.remove('on');
+    searchContent($('searchInput').value.trim());
+  });
+  [['tplAll', 'all'], ['tplOk', 'ok'], ['tplFail', 'fail']].forEach(function (pair) {
+    $(pair[0]).addEventListener('click', function () {
+      state.tplFilter = pair[1];
+      ['tplAll', 'tplOk', 'tplFail'].forEach(function (id) { $(id).classList.remove('on'); });
+      $(pair[0]).classList.add('on');
+      renderTree();
+    });
+  });
+  $('expJson').addEventListener('click', function () { download('team-tree.json', exportTreeJson(), 'application/json'); });
+  $('expCsv').addEventListener('click', function () { download('team-tree.csv', exportTreeCsv(), 'text/csv'); });
+  $('paneTree').addEventListener('click', function () { showPane('tree'); });
+  $('paneView').addEventListener('click', function () { showPane('view'); });
+  window.addEventListener('resize', function () { showPane(state.pane || 'tree'); });
+
+  $('tabL1').addEventListener('click', function () { state.teamTab = 1; renderTeam(); });
+  $('tabL2').addEventListener('click', function () { state.teamTab = 2; renderTeam(); });
+  $('assignConfirm').addEventListener('click', function () {
+    if (!state.assign) { return; }
+    var payload = {
+      role: { slug: state.assign.role, layer: 2 },
+      project: $('assignProject').value
+    };
+    var title = state.assign.mode === 'assign' ? 'Пакет: назначить роль' : 'Пакет: снять роль';
+    showPacket(title, buildActionPacket(state.assign.mode === 'assign' ? 'assign_role' : 'release_role', payload));
+  });
+
+  $('btnLaunch').addEventListener('click', openLaunch);
+  $('launchConfirm').addEventListener('click', function () {
+    showPacket('Пакет: запустить совещание', buildActionPacket('launch_meeting', {
+      project: $('launchProject').value,
+      meeting_type: $('launchType').value,
+      topic: $('launchTopic').value.trim()
+    }));
+  });
+  $('checksBtn').addEventListener('click', function () { openModal('checksModal'); });
+  $('checksRerun').addEventListener('click', runChecks);
+
+  $('helpBody').innerHTML =
+    '<div class="card"><h3>Снимок, а не живая файловая система</h3><p>Хаб показывает снимок песочницы, вшитый в файл при сборке. Свежесть — в шапке. Чтобы обновить: кнопка «Обновить снимок» копирует пакет — вставьте его в чат ИИ.</p></div>' +
+    '<div class="card"><h3>Управление командой</h3><p>В модуле «Команда» назначайте и снимайте роли слоя 2 — кнопка собирает пакет <span class="mono">assign_role / release_role</span>, ИИ выполняет его через <span class="mono">hr.py</span> и отвечает пакетом <span class="mono">hr_result</span>.</p></div>' +
+    '<div class="card"><h3>Совещания</h3><p>Протоколы M-XXXX читаются из снимка. «Совещание по проекту» собирает пакет запуска — после ответа ИИ откройте <span class="mono">Совещание.html</span> рядом с хабом.</p></div>' +
+    '<div class="card"><h3>Горячие клавиши</h3><p><b>/</b> — поиск по файлам, <b>Esc</b> — закрыть окно.</p></div>';
+}
+
+function init() {
+  initTheme();
+  if (!SNAPSHOT) {
+    $('snapChip').textContent = 'снимок не вшит';
+    $('snapChip').className = 'chip chip-bad';
+  } else {
+    $('snapChip').textContent = 'снимок: ' + fmtDate(meta().generated_at) + ' · ' + meta().files_total + ' файлов';
+  }
+  renderOverview();
+  renderTree();
+  renderTeam();
+  renderMeetings();
+  showPane('tree');
+  bindEvents();
+  runChecks();
+}
+init();
+</script>
+
+
+</script>
+</body>
+</html>
