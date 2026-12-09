@@ -1,0 +1,32 @@
+# zai-template: v1
+# version: 1.0.0
+# updated: 2026-12-09
+# description: Ворота качества слоя 3 UI-TEAMs: pytest с покрытием 100% (включая тесты стандартов репозитория — файловый шаблон, пины экшенов, отсутствие секретов); экшены запинены по SHA.
+
+name: ui-teams-gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Checkout (пин SHA v4.2.2)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Python (пин SHA v5.3.0)
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: pip install pytest pytest-cov jsonschema
+      - name: Tests with 100% coverage of tools
+        run: python -m pytest tests/ --cov=tools --cov-report=term-missing --cov-fail-under=100

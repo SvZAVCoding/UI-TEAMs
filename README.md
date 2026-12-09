@@ -25,10 +25,13 @@ description: README слоя 3 (UI-TEAMs): управляющий интерфе
 |---|---|
 | [docs/master-plan.md](docs/master-plan.md) | мастер-план слоя: архитектура, модули, вехи v1.0.0 → v1.2.0 |
 | [docs/ideas/2026-12-09-ui-team-cycle.md](docs/ideas/2026-12-09-ui-team-cycle.md) | цикл идей хаба: 36 идей, вердикты по каждой |
-| [docs/design.md](docs/design.md) | дизайн-система хаба (T-0002-003, появится на стадии architecture) |
-| [tools/sb_snapshot.py](tools/sb_snapshot.py) | сборщик снимка песочницы (T-0002-002) |
-| [.ai/contracts/ui-team-packet.schema.json](.ai/contracts/ui-team-packet.schema.json) | контракт пакетов действий v1.0.0 (T-0002-001) |
-| `download/ui/команда.html` | сам хаб — собирается из этого репозитория, у человека лежит в песочнице (T-0002-004) |
+| [docs/design.md](docs/design.md) | дизайн-система хаба: токены тем, типографика, сетка, компоненты |
+| [tools/sb_snapshot.py](tools/sb_snapshot.py) | сборщик снимка песочницы: дерево, команда, совещания, проекты |
+| [tools/build_hub.py](tools/build_hub.py) | сборщик хаба: вшивает снимок в шаблон |
+| [.ai/contracts/ui-team-packet.schema.json](.ai/contracts/ui-team-packet.schema.json) | контракт пакетов действий v1.0.0 |
+| [ui/team-hub.template.html](ui/team-hub.template.html) | шаблон хаба «Команда» (снимок вшивает build_hub) |
+| [tests/](tests/) | 36 тестов: контракт, снимок, сборка, стандарты репозитория |
+| [.github/workflows/ui-teams-gates.yml](.github/workflows/ui-teams-gates.yml) | гейт CI: pytest с покрытием 100% |
 
 ## Правила
 
