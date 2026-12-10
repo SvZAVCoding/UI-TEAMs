@@ -7,11 +7,22 @@ description: Файл правды онлайн-совещания Genom WAR: з
 
 # Файл правды — Genom WAR
 
-- Совещание: **—** (—)
-- Этап: **—** · Раунд: 0 · Ждём: —
-- Обновлено: — · Версий правды: 0
+- Совещание: **M-0009** (kickoff)
+- Этап: **agenda** · Раунд: 1 · Ждём: approve_agenda
+- Обновлено: 2026-12-10 07:15:28 · Версий правды: 2
 
 ## Зал
+| Слой | Роль | Статус |
+|---|---|---|
+| 1 | product-owner | seated |
+| 1 | architect | seated |
+| 1 | critic | seated |
+| 1 | idea-generator | seated |
+| 1 | qa-engineer | seated |
+| 1 | ops-hr | seated |
+| 1 | flow-coordinator | seated |
+| 2 | producer | seated |
+| 2 | hr-department | seated |
 
 ## Очередь сообщений
 _Пуста._

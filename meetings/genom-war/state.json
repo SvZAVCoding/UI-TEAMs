@@ -1,1 +1,269 @@
-null
+{
+  "schema": "zai-meeting-state/1",
+  "meeting": {
+    "id": "M-0009",
+    "type": "kickoff"
+  },
+  "project": {
+    "id": "P-0009",
+    "name": "Genom WAR",
+    "new": true,
+    "profile": "XL",
+    "lifecycle_stage": "intake"
+  },
+  "mode": "online",
+  "stage": "agenda",
+  "round": 1,
+  "awaiting": "approve_agenda",
+  "hint": "Связь проверена — раунд дошёл и ответ вернулся. Продюсер предложил повестку кикоффа Genom WAR: проверьте пункты на панели «Повестка» и утвердите.",
+  "participants": [
+    {
+      "slug": "product-owner",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "architect",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "critic",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "idea-generator",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "qa-engineer",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "ops-hr",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "flow-coordinator",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "producer",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "hr-department",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    }
+  ],
+  "agenda": {
+    "status": "proposed",
+    "items": [
+      {
+        "n": 1,
+        "text": "Концепция XL-игры: мир, ядро-петля, целевой игрок",
+        "roles": [
+          {
+            "slug": "product-owner",
+            "layer": 1
+          },
+          {
+            "slug": "idea-generator",
+            "layer": 1
+          }
+        ],
+        "status": "open"
+      },
+      {
+        "n": 2,
+        "text": "Архитектура и стек: клиент, сервер, модель генома",
+        "roles": [
+          {
+            "slug": "architect",
+            "layer": 1
+          }
+        ],
+        "status": "open"
+      },
+      {
+        "n": 3,
+        "text": "Риски XL-масштаба и стратегия проверки качества",
+        "roles": [
+          {
+            "slug": "critic",
+            "layer": 1
+          },
+          {
+            "slug": "qa-engineer",
+            "layer": 1
+          }
+        ],
+        "status": "open"
+      },
+      {
+        "n": 4,
+        "text": "Кадровый план: зоны, роли исполнителей слоя 2",
+        "roles": [
+          {
+            "slug": "ops-hr",
+            "layer": 1
+          },
+          {
+            "slug": "hr-department",
+            "layer": 2
+          }
+        ],
+        "status": "open"
+      },
+      {
+        "n": 5,
+        "text": "Критерии приёмки кикоффа и план первого этапа",
+        "roles": [
+          {
+            "slug": "producer",
+            "layer": 2
+          }
+        ],
+        "status": "open"
+      }
+    ]
+  },
+  "decisions": [],
+  "tasks": [],
+  "hr": [],
+  "queue": [],
+  "qid": 0,
+  "roleStatus": {
+    "2:producer": "replied",
+    "1:flow-coordinator": "replied",
+    "1:product-owner": "replied"
+  },
+  "log": [
+    {
+      "kind": "human",
+      "text": "Тест проверка связи.",
+      "to": "all",
+      "ts": 1796886610424,
+      "round": 1
+    },
+    {
+      "kind": "system",
+      "text": "Связь установлена: раунд 1 доставлен в песочницу, зал отвечает в реальном времени.",
+      "ts": 1796886924144,
+      "round": 1
+    },
+    {
+      "kind": "system",
+      "text": "Проект: Genom WAR (P-0009), профиль XL, стадия intake",
+      "ts": 1796886924922,
+      "round": 1
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "producer",
+        "layer": 2
+      },
+      "text": "Связь есть — ваш тестовый раунд дошёл до зала. Открываю кикофф Genom WAR.",
+      "blocks": {
+        "status": "зал собран, раунд 1 получен и обработан",
+        "fact": "проект Genom WAR: профиль XL, стадия intake, репозитория проекта ещё нет",
+        "task": "нет",
+        "request": "человек — утвердить повестку кикоффа"
+      },
+      "status_light": "green",
+      "ts": 1796886926213,
+      "round": 1
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "flow-coordinator",
+        "layer": 1
+      },
+      "text": "Очередь совещания открыта — она двусторонняя.",
+      "blocks": {
+        "status": "green",
+        "fact": "вы и роли пишете в любой момент: сообщения получают номера Q-N и статусы в панели «Очередь», я передаю их адресатам в порядке поступления и не даю ролям перебивать друг друга",
+        "task": "слежу, чтобы у каждой роли было не больше 2 активных задач",
+        "request": "нет"
+      },
+      "status_light": "green",
+      "ts": 1796886927031,
+      "round": 1
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "product-owner",
+        "layer": 1
+      },
+      "text": "Кикофф начнём с концепции: Genom WAR — XL-игра, и первый пункт повестки фиксирует, для кого она и в чём ядро-петля.",
+      "blocks": {
+        "status": "готов вести пункт 1 после утверждения повестки",
+        "fact": "для XL-профиля обязательны: ядро-петля геймплея, модель монетизации и целевая платформа",
+        "task": "нет",
+        "request": "нет"
+      },
+      "status_light": "green",
+      "ts": 1796886927840,
+      "round": 1
+    },
+    {
+      "kind": "agenda",
+      "text": "Продюсер предложил повестку: 5 пунктов. Проверьте на панели «Повестка» и утвердите.",
+      "ts": 1796886928092,
+      "round": 1
+    },
+    {
+      "kind": "stage",
+      "stage": "agenda",
+      "ts": 1796886928256,
+      "round": 1
+    }
+  ],
+  "transcript": [
+    {
+      "actor": "human",
+      "text": "Тест проверка связи."
+    },
+    {
+      "actor": "2:producer",
+      "text": "Связь есть — ваш тестовый раунд дошёл до зала. Открываю кикофф Genom WAR."
+    },
+    {
+      "actor": "1:flow-coordinator",
+      "text": "Очередь совещания открыта — она двусторонняя."
+    },
+    {
+      "actor": "1:product-owner",
+      "text": "Кикофф начнём с концепции: Genom WAR — XL-игра, и первый пункт повестки фиксирует, для кого она и в чём ядро-петля."
+    }
+  ],
+  "pending": null,
+  "demo": {
+    "step": "first",
+    "flags": {}
+  },
+  "started": 1796886572185,
+  "closed": null,
+  "summary": "",
+  "updated": 1796886928434,
+  "respDraft": ""
+}
