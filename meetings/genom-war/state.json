@@ -13,9 +13,9 @@
   },
   "mode": "online",
   "stage": "agenda",
-  "round": 1,
+  "round": 2,
   "awaiting": "approve_agenda",
-  "hint": "Связь проверена — раунд дошёл и ответ вернулся. Продюсер предложил повестку кикоффа Genom WAR: проверьте пункты на панели «Повестка» и утвердите.",
+  "hint": "Раунд 2 отправлен ролям: ответ появится в этом окне.",
   "participants": [
     {
       "slug": "product-owner",
@@ -73,7 +73,7 @@
     }
   ],
   "agenda": {
-    "status": "proposed",
+    "status": "approved",
     "items": [
       {
         "n": 1,
@@ -236,6 +236,12 @@
       "stage": "agenda",
       "ts": 1796886928256,
       "round": 1
+    },
+    {
+      "kind": "human_action",
+      "text": "Вы утвердили повестку: 5 пунктов.",
+      "ts": 1796887011755,
+      "round": 2
     }
   ],
   "transcript": [
@@ -254,9 +260,244 @@
     {
       "actor": "1:product-owner",
       "text": "Кикофф начнём с концепции: Genom WAR — XL-игра, и первый пункт повестки фиксирует, для кого она и в чём ядро-петля."
+    },
+    {
+      "actor": "human",
+      "text": "Вы утвердили повестку: 5 пунктов."
     }
   ],
-  "pending": null,
+  "pending": {
+    "contract": "meeting-packet",
+    "version": "1.2.0",
+    "kind": "request",
+    "meeting": {
+      "id": "M-0009",
+      "type": "kickoff"
+    },
+    "project": {
+      "id": "P-0009",
+      "name": "Genom WAR",
+      "new": true,
+      "profile": "XL",
+      "lifecycle_stage": "intake"
+    },
+    "stage": "agenda",
+    "round": 2,
+    "awaiting": "approve_agenda",
+    "participants": [
+      {
+        "slug": "product-owner",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "architect",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "critic",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "idea-generator",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "qa-engineer",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "ops-hr",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "flow-coordinator",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "producer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "hr-department",
+        "layer": 2,
+        "status": "seated"
+      }
+    ],
+    "agenda": [
+      {
+        "n": 1,
+        "text": "Концепция XL-игры: мир, ядро-петля, целевой игрок",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "product-owner",
+            "layer": 1
+          },
+          {
+            "slug": "idea-generator",
+            "layer": 1
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "text": "Архитектура и стек: клиент, сервер, модель генома",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "architect",
+            "layer": 1
+          }
+        ]
+      },
+      {
+        "n": 3,
+        "text": "Риски XL-масштаба и стратегия проверки качества",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "critic",
+            "layer": 1
+          },
+          {
+            "slug": "qa-engineer",
+            "layer": 1
+          }
+        ]
+      },
+      {
+        "n": 4,
+        "text": "Кадровый план: зоны, роли исполнителей слоя 2",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "ops-hr",
+            "layer": 1
+          },
+          {
+            "slug": "hr-department",
+            "layer": 2
+          }
+        ]
+      },
+      {
+        "n": 5,
+        "text": "Критерии приёмки кикоффа и план первого этапа",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "producer",
+            "layer": 2
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "tasks": [],
+    "transcript": [
+      {
+        "actor": "human",
+        "text": "Тест проверка связи."
+      },
+      {
+        "actor": "2:producer",
+        "text": "Связь есть — ваш тестовый раунд дошёл до зала. Открываю кикофф Genom WAR."
+      },
+      {
+        "actor": "1:flow-coordinator",
+        "text": "Очередь совещания открыта — она двусторонняя."
+      },
+      {
+        "actor": "1:product-owner",
+        "text": "Кикофф начнём с концепции: Genom WAR — XL-игра, и первый пункт повестки фиксирует, для кого она и в чём ядро-петля."
+      },
+      {
+        "actor": "human",
+        "text": "Вы утвердили повестку: 5 пунктов."
+      }
+    ],
+    "queue": [],
+    "action": {
+      "type": "approve_agenda",
+      "agenda": [
+        {
+          "n": 1,
+          "text": "Концепция XL-игры: мир, ядро-петля, целевой игрок",
+          "status": "open",
+          "roles": [
+            {
+              "slug": "product-owner",
+              "layer": 1
+            },
+            {
+              "slug": "idea-generator",
+              "layer": 1
+            }
+          ]
+        },
+        {
+          "n": 2,
+          "text": "Архитектура и стек: клиент, сервер, модель генома",
+          "status": "open",
+          "roles": [
+            {
+              "slug": "architect",
+              "layer": 1
+            }
+          ]
+        },
+        {
+          "n": 3,
+          "text": "Риски XL-масштаба и стратегия проверки качества",
+          "status": "open",
+          "roles": [
+            {
+              "slug": "critic",
+              "layer": 1
+            },
+            {
+              "slug": "qa-engineer",
+              "layer": 1
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "text": "Кадровый план: зоны, роли исполнителей слоя 2",
+          "status": "open",
+          "roles": [
+            {
+              "slug": "ops-hr",
+              "layer": 1
+            },
+            {
+              "slug": "hr-department",
+              "layer": 2
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "text": "Критерии приёмки кикоффа и план первого этапа",
+          "status": "open",
+          "roles": [
+            {
+              "slug": "producer",
+              "layer": 2
+            }
+          ]
+        }
+      ]
+    }
+  },
   "demo": {
     "step": "first",
     "flags": {}
@@ -264,6 +505,6 @@
   "started": 1796886572185,
   "closed": null,
   "summary": "",
-  "updated": 1796886928434,
+  "updated": 1796887011757,
   "respDraft": ""
 }
