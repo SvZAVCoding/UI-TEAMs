@@ -2,12 +2,14 @@
 /*
  * Мост «Совещание» онлайн — сервер (слой 3, UI-TEAMs).
  * zai-template: v1
- * version: 1.3.0
+ * version: 1.4.0
  * updated: 2026-12-10
  * description: Один запущенный Node-процесс держит одно активное совещание: окна «Совещания»
  * пишут сюда пакеты раундов (POST /api/round) и файл правды (POST /api/sync), читают события ИИ
  * опросом (GET /api/events). Агент чата (ИИ) читает очередь раундов и отвечает событиями
- * контракта meeting-packet 1.2.0 через /api/agent/*. Никаких зависимостей: только node:http.
+ * контракта meeting-packet 1.2.0 через /api/agent/*. Совещание, созданное в самом окне без
+ * ссылки-токена, регистрируется на мосту через POST /api/window/create — локальные совещания
+ * не теряются. Никаких зависимостей: только node:http.
  */
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -44,6 +46,7 @@ const M = {
   leftAt: 0,           // окно закрыли (pagehide beacon)
   closedAt: 0,         // официальное закрытие совещания
   closeKind: '',       // window | agent
+  createdBy: '',       // agent | window — кто запустил совещание на мосту
   createdAt: 0,
   updatedAt: 0
 };
@@ -101,6 +104,7 @@ function publicStatus() {
     last_seen_ago_ms: M.lastSeen ? now() - M.lastSeen : null,
     closed_at: M.closedAt,
     close_kind: M.closeKind,
+    created_by: M.createdBy,
     created_at: M.createdAt,
     updated_at: M.updatedAt
   };
@@ -120,6 +124,36 @@ async function handleWindow(req, res, pathname, query) {
   if (req.method === 'POST' && pathname === '/api/launch-fetch') {
     if (!windowAuth(body, query)) { jsonOut(res, 404, { error: 'нет активного совещания по этому токену' }); return true; }
     jsonOut(res, 200, { launch: M.launch, state: M.state, stateLastEvent: M.stateLastEvent });
+    return true;
+  }
+
+  /* Совещание, созданное в самом окне (без ссылки-токена), регистрируется на мосту:
+   * окно получает токен и дальше работает как онлайн-сессия — раунды и правда идут на сервер,
+   * ИИ-оператор видит совещание. Живое совещание (свежий heartbeat другого окна) не подменяем. */
+  if (req.method === 'POST' && pathname === '/api/window/create') {
+    const l = body && body.launch;
+    if (!l || l.kind !== 'launch' || !l.meeting || !l.meeting.id || !l.project || !l.project.name ||
+        !Array.isArray(l.participants) || !l.participants.length) {
+      jsonOut(res, 400, { error: 'launch неполный: нужны meeting.id, project.name и участники' });
+      return true;
+    }
+    if (M.launch && !M.closedAt && M.lastHeartbeat && (now() - M.lastHeartbeat) < 90000) {
+      jsonOut(res, 409, {
+        error: 'на мосту уже идёт совещание ' + (M.launch.meeting ? M.launch.meeting.id : '') +
+               ' (' + (M.launch.project ? M.launch.project.name : '') + ') — откройте его по ссылке-токену'
+      });
+      return true;
+    }
+    M.launch = l;
+    M.token = randomBytes(12).toString('base64url');
+    M.state = body.state && body.state.schema === 'zai-meeting-state/1' ? body.state : null;
+    M.stateLastEvent = Number(body.lastEvent) || 0;
+    M.rounds = []; M.events = []; M.roundSeq = 0; M.eventSeq = 0;
+    M.stateVersion = M.state ? 1 : 0;
+    M.lastHeartbeat = 0; M.lastSeen = now(); M.leftAt = 0; M.closedAt = 0; M.closeKind = '';
+    M.createdBy = 'window';
+    M.createdAt = now(); M.updatedAt = now();
+    jsonOut(res, 200, { ok: true, token: M.token, url: '/#t=' + M.token, status: publicStatus() });
     return true;
   }
 
@@ -218,6 +252,7 @@ async function handleAgent(req, res, pathname, query, body) {
     M.stateLastEvent = Number(body.stateLastEvent) || 0;
     M.rounds = []; M.events = []; M.roundSeq = 0; M.eventSeq = 0; M.stateVersion = 0;
     M.lastHeartbeat = 0; M.lastSeen = 0; M.leftAt = 0; M.closedAt = 0; M.closeKind = '';
+    M.createdBy = 'agent';
     M.createdAt = now(); M.updatedAt = now();
     jsonOut(res, 200, { ok: true, token: M.token, url: '/#t=' + M.token, status: publicStatus() });
     return true;
@@ -236,6 +271,7 @@ async function handleAgent(req, res, pathname, query, body) {
     M.eventSeq = M.events.reduce((m, e) => Math.max(m, e.seq || 0), 0);
     M.stateVersion = body.state ? 1 : 0;
     M.closedAt = 0; M.closeKind = ''; M.lastHeartbeat = 0; M.lastSeen = 0; M.leftAt = 0;
+    M.createdBy = 'agent';
     M.createdAt = now(); M.updatedAt = now();
     jsonOut(res, 200, { ok: true, token: M.token, url: '/#t=' + M.token, status: publicStatus() });
     return true;
@@ -265,7 +301,7 @@ async function handleAgent(req, res, pathname, query, body) {
     Object.assign(M, {
       token: '', launch: null, state: null, stateLastEvent: 0, stateVersion: 0,
       rounds: [], events: [], roundSeq: 0, eventSeq: 0,
-      lastHeartbeat: 0, lastSeen: 0, leftAt: 0, closedAt: 0, closeKind: '', createdAt: 0, updatedAt: 0
+      lastHeartbeat: 0, lastSeen: 0, leftAt: 0, closedAt: 0, closeKind: '', createdBy: '', createdAt: 0, updatedAt: 0
     });
     jsonOut(res, 200, { ok: true });
     return true;
