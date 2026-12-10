@@ -12,10 +12,10 @@
     "lifecycle_stage": "development"
   },
   "mode": "online",
-  "stage": "agenda",
-  "round": 1,
-  "awaiting": "approve_agenda",
-  "hint": "Рабочее совещание по фиче «передача файлов». Продюсер предложил повестку — проверьте пункты и утвердите.",
+  "stage": "discussion",
+  "round": 2,
+  "awaiting": "approve_decision",
+  "hint": "Обсуждение по пунктам прошло. Продюсер вынес решение D-0001 (схема передачи файлов) и задачи — утвердите решение, и исполнители начнут работу.",
   "participants": [
     {
       "slug": "business-analyst",
@@ -61,7 +61,7 @@
     }
   ],
   "agenda": {
-    "status": "proposed",
+    "status": "approved",
     "items": [
       {
         "n": 1,
@@ -117,8 +117,68 @@
       }
     ]
   },
-  "decisions": [],
-  "tasks": [],
+  "decisions": [
+    {
+      "id": "D-0001",
+      "text": "Принять схему передачи файлов в окне «Совещания»: загрузка через POST /api/attachment на сервер моста (до 10 МБ, whitelist: pdf, png, jpg, webp, zip, md, txt, docx, xlsx), метаданные вложений в контракте meeting-packet 1.3.0, скачивание по GET /api/attachment/:id, вложения живут до закрытия совещания; внедрить в релизе v1.5.0 (сервер + окно).",
+      "owner": {
+        "slug": "producer",
+        "layer": 2
+      },
+      "due": null,
+      "status": "proposed"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T-UI-001",
+      "title": "Поднять контракт до meeting-packet 1.3.0: поле attachments (метаданные вложений в пакетах и правде) и архитектурная заметка",
+      "owner": {
+        "slug": "system-architect",
+        "layer": 2
+      },
+      "zone": "architecture",
+      "acceptance": "Схема расширений контракта описана и смёрджена в репозиторий UI-TEAMs",
+      "status": "todo",
+      "progress": 0
+    },
+    {
+      "id": "T-UI-002",
+      "title": "Реализовать на мосту /api/attachment (upload) и /api/attachment/:id (download): лимит 10 МБ, whitelist типов, sha256, очистка при закрытии",
+      "owner": {
+        "slug": "backend-developer",
+        "layer": 2
+      },
+      "zone": "backend",
+      "acceptance": "Загрузка и скачивание работают по токену окна; превышение лимита и запрещённый тип дают ошибку 400; тесты зелёные",
+      "status": "todo",
+      "progress": 0
+    },
+    {
+      "id": "T-UI-003",
+      "title": "Добавить в окно скрепку, drag-and-drop, превью изображений и скачивание вложений из трансскрипта",
+      "owner": {
+        "slug": "frontend-developer",
+        "layer": 2
+      },
+      "zone": "frontend",
+      "acceptance": "Файл прикрепляется без клавиатуры, виден в сообщении с именем и размером, скачивается одним кликом; мобильная версия работает",
+      "status": "todo",
+      "progress": 0
+    },
+    {
+      "id": "T-UI-004",
+      "title": "Круговой тест обмена файлами (окно → мост → агент → окно) и проверки лимитов",
+      "owner": {
+        "slug": "qa-engineer",
+        "layer": 2
+      },
+      "zone": "quality",
+      "acceptance": "sha256 файла совпадает после полного круга; лимит и whitelist дают внятные ошибки; тест-план в репозитории",
+      "status": "todo",
+      "progress": 0
+    }
+  ],
   "hr": [],
   "queue": [],
   "qid": 0,
@@ -257,6 +317,207 @@
       "stage": "agenda",
       "ts": 1796887405871,
       "round": 1
+    },
+    {
+      "kind": "human_action",
+      "text": "Вы утвердили повестку: 4 пункта.",
+      "ts": 1796887551557,
+      "round": 2
+    },
+    {
+      "kind": "system",
+      "text": "Повестка утверждена: 4 пункта. Роли обсудили их и выносят решение с задачами.",
+      "ts": 1796887605512,
+      "round": 2
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "business-analyst",
+        "layer": 2
+      },
+      "text": "Пункт 1 утверждён: требования зафиксированы.",
+      "blocks": {
+        "status": "green",
+        "fact": "типы: pdf, png, jpg, webp, zip, md, txt, docx, xlsx; размер до 10 МБ на файл; файл виден в трансскрипте, файле правды и экспорте протокола — иначе он потеряется при восстановлении сессии",
+        "task": "нет",
+        "request": "нет"
+      },
+      "status_light": "green",
+      "ts": 1796887606243,
+      "round": 2
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "system-architect",
+        "layer": 2
+      },
+      "text": "Пункт 2: схема транспорта готова.",
+      "blocks": {
+        "status": "green",
+        "fact": "POST /api/attachment — загрузка с токеном окна, ответ: id, имя, тип, размер, sha256; GET /api/attachment/:id — скачивание окном и агентом; в пакете раунда и правде — метаданные вложения, сам файл живёт на мосту до закрытия совещания; контракт поднимаем до meeting-packet 1.3.0 (поле attachments)",
+        "task": "беру задачу T-UI-001: версия контракта 1.3.0 и архитектурная заметка",
+        "request": "нет"
+      },
+      "status_light": "green",
+      "ts": 1796887607055,
+      "round": 2
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "backend-developer",
+        "layer": 2
+      },
+      "text": "Пункт 2: серверная часть — за мной.",
+      "blocks": {
+        "status": "готов",
+        "fact": "эндпоинты загрузки и скачивания, лимит 10 МБ, whitelist типов, очистка вложений при закрытии совещания; общий лимит памяти моста — до 50 МБ на совещание",
+        "task": "беру задачу T-UI-002: эндпоинты /api/attachment",
+        "request": "нет"
+      },
+      "status_light": "green",
+      "ts": 1796887607863,
+      "round": 2
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "frontend-developer",
+        "layer": 2
+      },
+      "text": "Пункт 3: интерфейс окна продуман.",
+      "blocks": {
+        "status": "готов",
+        "fact": "скрепка у поля ввода и drag-and-drop; превью изображений, чип с именем и размером для документов; файл в сообщении скачивается из трансскрипта одним кликом; на мобильном — выбор из системы",
+        "task": "беру задачу T-UI-003: скрепка, превью, скачивание",
+        "request": "нет"
+      },
+      "status_light": "green",
+      "ts": 1796887608679,
+      "round": 2
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "qa-engineer",
+        "layer": 2
+      },
+      "text": "Пункт 4: приёмка фичи.",
+      "blocks": {
+        "status": "green",
+        "fact": "критерии: файл до 10 МБ проходит окно → мост → агент → окно без искажения (sha256 совпадает); превышение лимита и запрещённый тип дают внятную ошибку; после закрытия совещания вложение недоступно",
+        "task": "беру задачу T-UI-004: тест-план и круговой тест обмена",
+        "request": "нет"
+      },
+      "status_light": "green",
+      "ts": 1796887609487,
+      "round": 2
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "producer",
+        "layer": 2
+      },
+      "text": "Собираю обсуждение в решение и задачи.",
+      "blocks": {
+        "status": "решение вынесено на утверждение",
+        "fact": "схема фичи согласована залом: транспорт через мост, 10 МБ, whitelist, метаданные в контракте 1.3.0; внедрение — отдельным релизом окна и сервера (v1.5.0)",
+        "task": "после утверждения решения прослежу за задачами T-UI-001…T-UI-004",
+        "request": "человек — утвердите решение D-0001"
+      },
+      "status_light": "green",
+      "ts": 1796887610303,
+      "round": 2
+    },
+    {
+      "kind": "decision",
+      "id": "D-0001",
+      "text": "Принять схему передачи файлов в окне «Совещания»: загрузка через POST /api/attachment на сервер моста (до 10 МБ, whitelist: pdf, png, jpg, webp, zip, md, txt, docx, xlsx), метаданные вложений в контракте meeting-packet 1.3.0, скачивание по GET /api/attachment/:id, вложения живут до закрытия совещания; внедрить в релизе v1.5.0 (сервер + окно).",
+      "owner": {
+        "slug": "producer",
+        "layer": 2
+      },
+      "due": null,
+      "status": "proposed",
+      "ts": 1796887610555,
+      "round": 2
+    },
+    {
+      "kind": "task",
+      "task": {
+        "id": "T-UI-001",
+        "title": "Поднять контракт до meeting-packet 1.3.0: поле attachments (метаданные вложений в пакетах и правде) и архитектурная заметка",
+        "owner": {
+          "slug": "system-architect",
+          "layer": 2
+        },
+        "zone": "architecture",
+        "acceptance": "Схема расширений контракта описана и смёрджена в репозиторий UI-TEAMs",
+        "status": "todo",
+        "progress": 0
+      },
+      "ts": 1796887610727,
+      "round": 2
+    },
+    {
+      "kind": "task",
+      "task": {
+        "id": "T-UI-002",
+        "title": "Реализовать на мосту /api/attachment (upload) и /api/attachment/:id (download): лимит 10 МБ, whitelist типов, sha256, очистка при закрытии",
+        "owner": {
+          "slug": "backend-developer",
+          "layer": 2
+        },
+        "zone": "backend",
+        "acceptance": "Загрузка и скачивание работают по токену окна; превышение лимита и запрещённый тип дают ошибку 400; тесты зелёные",
+        "status": "todo",
+        "progress": 0
+      },
+      "ts": 1796887610891,
+      "round": 2
+    },
+    {
+      "kind": "task",
+      "task": {
+        "id": "T-UI-003",
+        "title": "Добавить в окно скрепку, drag-and-drop, превью изображений и скачивание вложений из трансскрипта",
+        "owner": {
+          "slug": "frontend-developer",
+          "layer": 2
+        },
+        "zone": "frontend",
+        "acceptance": "Файл прикрепляется без клавиатуры, виден в сообщении с именем и размером, скачивается одним кликом; мобильная версия работает",
+        "status": "todo",
+        "progress": 0
+      },
+      "ts": 1796887611068,
+      "round": 2
+    },
+    {
+      "kind": "task",
+      "task": {
+        "id": "T-UI-004",
+        "title": "Круговой тест обмена файлами (окно → мост → агент → окно) и проверки лимитов",
+        "owner": {
+          "slug": "qa-engineer",
+          "layer": 2
+        },
+        "zone": "quality",
+        "acceptance": "sha256 файла совпадает после полного круга; лимит и whitelist дают внятные ошибки; тест-план в репозитории",
+        "status": "todo",
+        "progress": 0
+      },
+      "ts": 1796887611238,
+      "round": 2
+    },
+    {
+      "kind": "stage",
+      "stage": "discussion",
+      "ts": 1796887611401,
+      "round": 2
     }
   ],
   "transcript": [
@@ -287,6 +548,34 @@
     {
       "actor": "2:qa-engineer",
       "text": "Приёмка фичи: файл должен переживать полный круг."
+    },
+    {
+      "actor": "human",
+      "text": "Вы утвердили повестку: 4 пункта."
+    },
+    {
+      "actor": "2:business-analyst",
+      "text": "Пункт 1 утверждён: требования зафиксированы."
+    },
+    {
+      "actor": "2:system-architect",
+      "text": "Пункт 2: схема транспорта готова."
+    },
+    {
+      "actor": "2:backend-developer",
+      "text": "Пункт 2: серверная часть — за мной."
+    },
+    {
+      "actor": "2:frontend-developer",
+      "text": "Пункт 3: интерфейс окна продуман."
+    },
+    {
+      "actor": "2:qa-engineer",
+      "text": "Пункт 4: приёмка фичи."
+    },
+    {
+      "actor": "2:producer",
+      "text": "Собираю обсуждение в решение и задачи."
     }
   ],
   "pending": null,
@@ -297,6 +586,6 @@
   "started": 1796887269266,
   "closed": null,
   "summary": "",
-  "updated": 1796887406040,
+  "updated": 1796887611569,
   "respDraft": ""
 }
