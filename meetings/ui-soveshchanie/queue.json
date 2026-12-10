@@ -8,7 +8,7 @@
       "to": null,
       "text": "Нужно защитить сайт авторизацией.",
       "added_round": 5,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-2",
@@ -18,7 +18,7 @@
       "to": null,
       "text": "Отправил сообщение в очередь и в окне это сообщение расползлось.",
       "added_round": 5,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-3",
@@ -28,8 +28,8 @@
       "to": null,
       "text": "Сделать авто-обновление токена.",
       "added_round": 5,
-      "status": "pending"
+      "status": "routed"
     }
   ],
-  "taken_at": 1796888803813
+  "taken_at": 1796888826079
 }
