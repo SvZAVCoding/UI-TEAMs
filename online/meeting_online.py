@@ -8,10 +8,12 @@ CLI для команды «Запусти совещание по проект�
 как роли (say), синхронизирует файлы правды в песочницу и GitHub (sync-truth), восстанавливает
 совещание после разрыва сессии (restore, в том числе из GitHub). Конфиг: scripts/.meeting_online.json.
 
+ссылку окну отдаёт /m/{токен} — обычный URL без хэша (ранее …/#t={токен}). Конфиг: scripts/.meeting_online.json.
+
 Коды выхода wait: 0 — совещание закрыто; 10 — есть раунды; 5 — окно закрыли (heartbeat угас);
 4 — окно так и не открыли; 124 — таймаут ожидания.
 
-Version: 1.3.0
+Version: 1.4.1
 Updated: 2026-12-10
 """
 import argparse
@@ -107,7 +109,7 @@ def cmd_launch(args, cfg):
     res = agent(cfg, '/api/agent/launch', {'launch': launch, 'token': token})
     cfg.update({'token': res['token'], 'project': args.project, 'meeting_id': args.meeting_id})
     save_config(cfg)
-    link = cfg['site'].rstrip('/') + '/#t=' + res['token']
+    link = cfg['site'].rstrip('/') + '/m/' + res['token']
     print(json.dumps({'ok': True, 'url': link, 'token': res['token'], 'launch': launch}, ensure_ascii=False, indent=2))
     return 0
 
@@ -291,7 +293,7 @@ def cmd_restore(args, cfg):
         state = json.loads(Path(args.state_file).read_text(encoding='utf-8'))
     elif args.from_github:
         owner, repo = args.repo.split('/')
-        raw = f'https://raw.githubusercontent.com/{owner}/{repo}/main/meetings/{args.from_github}/state.json'
+        raw = f'https://raw.githubusercontent.com/{owner}/{repo}/{args.branch}/meetings/{args.from_github}/state.json'
         with urllib.request.urlopen(raw, timeout=30) as resp:
             state = json.loads(resp.read().decode('utf-8'))
     launch = json.loads(Path(args.launch_file).read_text(encoding='utf-8')) if args.launch_file else None
@@ -309,7 +311,7 @@ def cmd_restore(args, cfg):
     if args.token:
         cfg.update({'token': res['token']})
         save_config(cfg)
-    print(json.dumps({'ok': True, 'url': cfg['site'].rstrip('/') + '/#t=' + res['token'], 'token': res['token'], 'status': res['status']}, ensure_ascii=False, indent=2))
+    print(json.dumps({'ok': True, 'url': cfg['site'].rstrip('/') + '/m/' + res['token'], 'token': res['token'], 'status': res['status']}, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -346,6 +348,7 @@ def main():
     p.add_argument('--launch-file', default=None)
     p.add_argument('--from-github', default=None, help='slug проекта в UI-TEAMs/meetings/')
     p.add_argument('--repo', default='SvZAVCoding/UI-TEAMs')
+    p.add_argument('--branch', default='main', help='ветка с файлами правды (быстрая: meetings/genom-war)')
     p.add_argument('--token', default=None)
 
     args = parser.parse_args()

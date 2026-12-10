@@ -2,14 +2,15 @@
 /*
  * Мост «Совещание» онлайн — сервер (слой 3, UI-TEAMs).
  * zai-template: v1
- * version: 1.4.0
+ * version: 1.4.1
  * updated: 2026-12-10
  * description: Один запущенный Node-процесс держит одно активное совещание: окна «Совещания»
  * пишут сюда пакеты раундов (POST /api/round) и файл правды (POST /api/sync), читают события ИИ
  * опросом (GET /api/events). Агент чата (ИИ) читает очередь раундов и отвечает событиями
  * контракта meeting-packet 1.2.0 через /api/agent/*. Совещание, созданное в самом окне без
  * ссылки-токена, регистрируется на мосту через POST /api/window/create — локальные совещания
- * не теряются. Никаких зависимостей: только node:http.
+ * не теряются. С 1.4.1 страница окна отдаётся и по обычному адресу /m/{токен} (без хэша #t=).
+ * Никаких зависимостей: только node:http.
  */
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -115,6 +116,13 @@ async function handleWindow(req, res, pathname, query) {
   M.lastSeen = now();
 
   if (req.method === 'GET' && pathname === '/') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(PAGE);
+    return true;
+  }
+
+  /* Страница по ссылке-адресу /m/{токен} (с 1.4.1): обычный URL без дописывания хэша. */
+  if (req.method === 'GET' && /^\/m\/[A-Za-z0-9_-]{6,64}$/.test(pathname)) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(PAGE);
     return true;
