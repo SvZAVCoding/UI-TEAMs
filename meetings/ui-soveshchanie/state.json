@@ -13,9 +13,9 @@
   },
   "mode": "online",
   "stage": "discussion",
-  "round": 3,
+  "round": 4,
   "awaiting": "message",
-  "hint": "Решение D-0001 утверждено, задачи у исполнителей. Совещание открыто: пишите сообщения или запросите отчёты — исполнители отчитаются прогрессом.",
+  "hint": "Раунд 4 отправлен ролям: ответ появится в этом окне.",
   "participants": [
     {
       "slug": "business-analyst",
@@ -180,8 +180,39 @@
     }
   ],
   "hr": [],
-  "queue": [],
-  "qid": 0,
+  "queue": [
+    {
+      "id": "Q-1",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Нужно защитить сайт авторизацией.",
+      "added_round": 5,
+      "status": "pending"
+    },
+    {
+      "id": "Q-2",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Отправил сообщение в очередь и в окне это сообщение расползлось.",
+      "added_round": 5,
+      "status": "pending"
+    },
+    {
+      "id": "Q-3",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Сделать авто-обновление токена.",
+      "added_round": 5,
+      "status": "pending"
+    }
+  ],
+  "qid": 3,
   "roleStatus": {
     "2:producer": "replied",
     "2:business-analyst": "replied",
@@ -611,6 +642,37 @@
       "stage": "discussion",
       "ts": 1796887710778,
       "round": 3
+    },
+    {
+      "kind": "human",
+      "text": "Добавь еще отображение версии интерфейса.",
+      "to": "all",
+      "ts": 1796887913952,
+      "round": 4
+    },
+    {
+      "kind": "human",
+      "text": "Нужно защитить сайт авторизацией.",
+      "to": "all",
+      "queued": true,
+      "ts": 1796888020069,
+      "round": 4
+    },
+    {
+      "kind": "human",
+      "text": "Отправил сообщение в очередь и в окне это сообщение расползлось.",
+      "to": "all",
+      "queued": true,
+      "ts": 1796888109949,
+      "round": 4
+    },
+    {
+      "kind": "human",
+      "text": "Сделать авто-обновление токена.",
+      "to": "all",
+      "queued": true,
+      "ts": 1796888440860,
+      "round": 4
     }
   ],
   "transcript": [
@@ -685,9 +747,267 @@
     {
       "actor": "2:frontend-developer",
       "text": "Интерфейсные задачи — за мной."
+    },
+    {
+      "actor": "human",
+      "text": "Добавь еще отображение версии интерфейса."
     }
   ],
-  "pending": null,
+  "pending": {
+    "contract": "meeting-packet",
+    "version": "1.2.0",
+    "kind": "request",
+    "meeting": {
+      "id": "M-0000",
+      "type": "kickoff"
+    },
+    "project": {
+      "id": null,
+      "name": "UI-интервейс \"Совещания\"",
+      "new": false,
+      "profile": "M",
+      "lifecycle_stage": "development"
+    },
+    "stage": "discussion",
+    "round": 4,
+    "awaiting": "message",
+    "participants": [
+      {
+        "slug": "business-analyst",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "system-architect",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "frontend-developer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "backend-developer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "qa-engineer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "producer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "hr-department",
+        "layer": 2,
+        "status": "seated"
+      }
+    ],
+    "agenda": [
+      {
+        "n": 1,
+        "text": "Требования: типы файлов, размер, видимость в протоколе",
+        "status": "closed",
+        "roles": [
+          {
+            "slug": "business-analyst",
+            "layer": 2
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "text": "Транспорт и хранение: эндпоинты моста, лимиты, метаданные в контракте",
+        "status": "closed",
+        "roles": [
+          {
+            "slug": "system-architect",
+            "layer": 2
+          },
+          {
+            "slug": "backend-developer",
+            "layer": 2
+          }
+        ]
+      },
+      {
+        "n": 3,
+        "text": "Интерфейс окна: скрепка, drag-and-drop, превью, скачивание",
+        "status": "closed",
+        "roles": [
+          {
+            "slug": "frontend-developer",
+            "layer": 2
+          }
+        ]
+      },
+      {
+        "n": 4,
+        "text": "Приёмка и план внедрения фичи",
+        "status": "closed",
+        "roles": [
+          {
+            "slug": "qa-engineer",
+            "layer": 2
+          },
+          {
+            "slug": "producer",
+            "layer": 2
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D-0001",
+        "text": "Принять схему передачи файлов в окне «Совещания»: загрузка через POST /api/attachment на сервер моста (до 10 МБ, whitelist: pdf, png, jpg, webp, zip, md, txt, docx, xlsx), метаданные вложений в контракте meeting-packet 1.3.0, скачивание по GET /api/attachment/:id, вложения живут до закрытия совещания; внедрить в релизе v1.5.0 (сервер + окно).",
+        "owner": {
+          "slug": "producer",
+          "layer": 2
+        },
+        "due": null,
+        "status": "accepted"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "T-UI-001",
+        "title": "Поднять контракт до meeting-packet 1.3.0: поле attachments (метаданные вложений в пакетах и правде) и архитектурная заметка",
+        "owner": {
+          "slug": "system-architect",
+          "layer": 2
+        },
+        "zone": "architecture",
+        "acceptance": "Схема расширений контракта описана и смёрджена в репозиторий UI-TEAMs",
+        "status": "todo",
+        "progress": 0
+      },
+      {
+        "id": "T-UI-002",
+        "title": "Реализовать на мосту /api/attachment (upload) и /api/attachment/:id (download): лимит 10 МБ, whitelist типов, sha256, очистка при закрытии",
+        "owner": {
+          "slug": "backend-developer",
+          "layer": 2
+        },
+        "zone": "backend",
+        "acceptance": "Загрузка и скачивание работают по токену окна; превышение лимита и запрещённый тип дают ошибку 400; тесты зелёные",
+        "status": "todo",
+        "progress": 0
+      },
+      {
+        "id": "T-UI-003",
+        "title": "Добавить в окно скрепку, drag-and-drop, превью изображений и скачивание вложений из трансскрипта",
+        "owner": {
+          "slug": "frontend-developer",
+          "layer": 2
+        },
+        "zone": "frontend",
+        "acceptance": "Файл прикрепляется без клавиатуры, виден в сообщении с именем и размером, скачивается одним кликом; мобильная версия работает",
+        "status": "todo",
+        "progress": 0
+      },
+      {
+        "id": "T-UI-004",
+        "title": "Круговой тест обмена файлами (окно → мост → агент → окно) и проверки лимитов",
+        "owner": {
+          "slug": "qa-engineer",
+          "layer": 2
+        },
+        "zone": "quality",
+        "acceptance": "sha256 файла совпадает после полного круга; лимит и whitelist дают внятные ошибки; тест-план в репозитории",
+        "status": "todo",
+        "progress": 0
+      }
+    ],
+    "transcript": [
+      {
+        "actor": "human",
+        "text": "Нужно добавить возможность передавать файлы в окне совешаний."
+      },
+      {
+        "actor": "2:producer",
+        "text": "Открываю рабочее совещание: передача файлов в окне «Совещания»."
+      },
+      {
+        "actor": "2:business-analyst",
+        "text": "Требования к фиче: что именно передаём и кому видно."
+      },
+      {
+        "actor": "2:system-architect",
+        "text": "Транспорт: файлы идут через сервер моста, как и всё остальное."
+      },
+      {
+        "actor": "2:frontend-developer",
+        "text": "Интерфейс окна: скрепка и превью."
+      },
+      {
+        "actor": "2:backend-developer",
+        "text": "Серверная часть: эндпоинт, лимиты, очистка."
+      },
+      {
+        "actor": "2:qa-engineer",
+        "text": "Приёмка фичи: файл должен переживать полный круг."
+      },
+      {
+        "actor": "human",
+        "text": "Вы утвердили повестку: 4 пункта."
+      },
+      {
+        "actor": "2:business-analyst",
+        "text": "Пункт 1 утверждён: требования зафиксированы."
+      },
+      {
+        "actor": "2:system-architect",
+        "text": "Пункт 2: схема транспорта готова."
+      },
+      {
+        "actor": "2:backend-developer",
+        "text": "Пункт 2: серверная часть — за мной."
+      },
+      {
+        "actor": "2:frontend-developer",
+        "text": "Пункт 3: интерфейс окна продуман."
+      },
+      {
+        "actor": "2:qa-engineer",
+        "text": "Пункт 4: приёмка фичи."
+      },
+      {
+        "actor": "2:producer",
+        "text": "Собираю обсуждение в решение и задачи."
+      },
+      {
+        "actor": "human",
+        "text": "Вы утвердили решение D-0001."
+      },
+      {
+        "actor": "2:producer",
+        "text": "Решение D-0001 утверждено — задачи пошли в работу."
+      },
+      {
+        "actor": "2:backend-developer",
+        "text": "Задачи приняли, работа началась."
+      },
+      {
+        "actor": "2:frontend-developer",
+        "text": "Интерфейсные задачи — за мной."
+      },
+      {
+        "actor": "human",
+        "text": "Добавь еще отображение версии интерфейса."
+      }
+    ],
+    "queue": [],
+    "action": {
+      "type": "message",
+      "text": "Добавь еще отображение версии интерфейса."
+    }
+  },
   "demo": {
     "step": "first",
     "flags": {}
@@ -695,6 +1015,6 @@
   "started": 1796887269266,
   "closed": null,
   "summary": "",
-  "updated": 1796887710946,
+  "updated": 1796888440861,
   "respDraft": ""
 }
