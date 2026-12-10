@@ -13,9 +13,9 @@
   },
   "mode": "online",
   "stage": "discussion",
-  "round": 2,
-  "awaiting": "approve_decision",
-  "hint": "Обсуждение по пунктам прошло. Продюсер вынес решение D-0001 (схема передачи файлов) и задачи — утвердите решение, и исполнители начнут работу.",
+  "round": 3,
+  "awaiting": "message",
+  "hint": "Решение D-0001 утверждено, задачи у исполнителей. Совещание открыто: пишите сообщения или запросите отчёты — исполнители отчитаются прогрессом.",
   "participants": [
     {
       "slug": "business-analyst",
@@ -72,7 +72,7 @@
             "layer": 2
           }
         ],
-        "status": "open"
+        "status": "closed"
       },
       {
         "n": 2,
@@ -87,7 +87,7 @@
             "layer": 2
           }
         ],
-        "status": "open"
+        "status": "closed"
       },
       {
         "n": 3,
@@ -98,7 +98,7 @@
             "layer": 2
           }
         ],
-        "status": "open"
+        "status": "closed"
       },
       {
         "n": 4,
@@ -113,7 +113,7 @@
             "layer": 2
           }
         ],
-        "status": "open"
+        "status": "closed"
       }
     ]
   },
@@ -126,7 +126,7 @@
         "layer": 2
       },
       "due": null,
-      "status": "proposed"
+      "status": "accepted"
     }
   ],
   "tasks": [
@@ -518,6 +518,99 @@
       "stage": "discussion",
       "ts": 1796887611401,
       "round": 2
+    },
+    {
+      "kind": "human_action",
+      "text": "Вы утвердили решение D-0001.",
+      "ts": 1796887658502,
+      "round": 3
+    },
+    {
+      "kind": "system",
+      "text": "Решение D-0001 утверждено человеком: схема передачи файлов принята, задачи назначены.",
+      "ts": 1796887707498,
+      "round": 3
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "producer",
+        "layer": 2
+      },
+      "text": "Решение D-0001 утверждено — задачи пошли в работу.",
+      "blocks": {
+        "status": "green",
+        "fact": "задачи T-UI-001…T-UI-004 назначены: контракт 1.3.0, эндпоинты моста, скрепка в окне, круговой тест; релиз v1.5.0 соберём после сдачи задач",
+        "task": "прошу роли отчитаться первым прогрессом в следующих раундах",
+        "request": "нет"
+      },
+      "status_light": "green",
+      "ts": 1796887708226,
+      "round": 3
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "backend-developer",
+        "layer": 2
+      },
+      "text": "Задачи приняли, работа началась.",
+      "blocks": {
+        "status": "green",
+        "fact": "T-UI-001 и T-UI-002 — за мной и системным архитектором: контракт 1.3.0 и эндпоинты моста; первые результаты покажу отчётом в следующем раунде",
+        "task": "начал T-UI-002",
+        "request": "нет"
+      },
+      "status_light": "green",
+      "ts": 1796887709038,
+      "round": 3
+    },
+    {
+      "kind": "role_reply",
+      "role": {
+        "slug": "frontend-developer",
+        "layer": 2
+      },
+      "text": "Интерфейсные задачи — за мной.",
+      "blocks": {
+        "status": "green",
+        "fact": "T-UI-003: скрепка, drag-and-drop, превью и скачивание; эскиз поведения окна уже согласован в обсуждении",
+        "task": "начал T-UI-003",
+        "request": "нет"
+      },
+      "status_light": "green",
+      "ts": 1796887709854,
+      "round": 3
+    },
+    {
+      "kind": "system",
+      "text": "Пункт 1 — закрыт",
+      "ts": 1796887710105,
+      "round": 3
+    },
+    {
+      "kind": "system",
+      "text": "Пункт 2 — закрыт",
+      "ts": 1796887710278,
+      "round": 3
+    },
+    {
+      "kind": "system",
+      "text": "Пункт 3 — закрыт",
+      "ts": 1796887710445,
+      "round": 3
+    },
+    {
+      "kind": "system",
+      "text": "Пункт 4 — закрыт",
+      "ts": 1796887710611,
+      "round": 3
+    },
+    {
+      "kind": "stage",
+      "stage": "discussion",
+      "ts": 1796887710778,
+      "round": 3
     }
   ],
   "transcript": [
@@ -576,6 +669,22 @@
     {
       "actor": "2:producer",
       "text": "Собираю обсуждение в решение и задачи."
+    },
+    {
+      "actor": "human",
+      "text": "Вы утвердили решение D-0001."
+    },
+    {
+      "actor": "2:producer",
+      "text": "Решение D-0001 утверждено — задачи пошли в работу."
+    },
+    {
+      "actor": "2:backend-developer",
+      "text": "Задачи приняли, работа началась."
+    },
+    {
+      "actor": "2:frontend-developer",
+      "text": "Интерфейсные задачи — за мной."
     }
   ],
   "pending": null,
@@ -586,6 +695,6 @@
   "started": 1796887269266,
   "closed": null,
   "summary": "",
-  "updated": 1796887611569,
+  "updated": 1796887710946,
   "respDraft": ""
 }
