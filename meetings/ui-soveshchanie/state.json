@@ -1,0 +1,167 @@
+{
+  "schema": "zai-meeting-state/1",
+  "meeting": {
+    "id": "M-0000",
+    "type": "kickoff"
+  },
+  "project": {
+    "id": null,
+    "name": "UI-интервейс \"Совещания\"",
+    "new": false,
+    "profile": "M",
+    "lifecycle_stage": "development"
+  },
+  "mode": "online",
+  "stage": "awaiting_first_message",
+  "round": 1,
+  "awaiting": "message",
+  "hint": "Раунд 1 отправлен ролям: ответ появится в этом окне.",
+  "participants": [
+    {
+      "slug": "business-analyst",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "system-architect",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "frontend-developer",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "backend-developer",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "qa-engineer",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "producer",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "hr-department",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    }
+  ],
+  "agenda": {
+    "status": "none",
+    "items": []
+  },
+  "decisions": [],
+  "tasks": [],
+  "hr": [],
+  "queue": [],
+  "qid": 0,
+  "roleStatus": {},
+  "log": [
+    {
+      "kind": "human",
+      "text": "Нужно добавить возможность передавать файлы в окне совешаний.",
+      "to": "all",
+      "ts": 1796887300632,
+      "round": 1
+    }
+  ],
+  "transcript": [
+    {
+      "actor": "human",
+      "text": "Нужно добавить возможность передавать файлы в окне совешаний."
+    }
+  ],
+  "pending": {
+    "contract": "meeting-packet",
+    "version": "1.2.0",
+    "kind": "request",
+    "meeting": {
+      "id": "M-0000",
+      "type": "kickoff"
+    },
+    "project": {
+      "id": null,
+      "name": "UI-интервейс \"Совещания\"",
+      "new": false,
+      "profile": "M",
+      "lifecycle_stage": "development"
+    },
+    "stage": "awaiting_first_message",
+    "round": 1,
+    "awaiting": "message",
+    "participants": [
+      {
+        "slug": "business-analyst",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "system-architect",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "frontend-developer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "backend-developer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "qa-engineer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "producer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "hr-department",
+        "layer": 2,
+        "status": "seated"
+      }
+    ],
+    "agenda": [],
+    "decisions": [],
+    "tasks": [],
+    "transcript": [
+      {
+        "actor": "human",
+        "text": "Нужно добавить возможность передавать файлы в окне совешаний."
+      }
+    ],
+    "queue": [],
+    "action": {
+      "type": "message",
+      "text": "Нужно добавить возможность передавать файлы в окне совешаний."
+    }
+  },
+  "demo": {
+    "step": "first",
+    "flags": {}
+  },
+  "started": 1796887269266,
+  "closed": null,
+  "summary": "",
+  "updated": 1796887300633,
+  "respDraft": ""
+}
