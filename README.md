@@ -34,7 +34,7 @@ description: README слоя 3 (UI-TEAMs): управляющий интерфе
 | [tools/build_hub.py](tools/build_hub.py) | сборщик хаба: вшивает снимок в шаблон |
 | [.ai/contracts/ui-team-packet.schema.json](.ai/contracts/ui-team-packet.schema.json) | контракт пакетов действий v1.0.0 |
 | [ui/team-hub.template.html](ui/team-hub.template.html) | шаблон хаба «Команда» (снимок вшивает build_hub) |
-| [tests/](tests/) | 38 тестов: контракт, снимок, сборка, стандарты репозитория, сквозные тесты файлов моста, restore и заголовков |
+| [tests/](tests/) | 39 тестов: контракт, снимок, сборка, стандарты репозитория, сквозные тесты файлов моста, restore и заголовков |
 | [.github/workflows/ui-teams-gates.yml](.github/workflows/ui-teams-gates.yml) | минимальный гейт CI: pytest с покрытием 100% (один Python 3.12, публичный репозиторий — Actions бесплатны) |
 
 ## Правила
