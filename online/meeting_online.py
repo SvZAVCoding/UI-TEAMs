@@ -33,6 +33,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import unicodedata
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -96,7 +97,8 @@ def agent_bytes(cfg, path, timeout=60):
 
 
 def slug(name):
-    keep = ''.join((c if (c.isascii() and (c.isalnum() or c == '-')) else '') for c in name.strip().lower())
+    value = unicodedata.normalize('NFKD', str(name)).lower().replace(' ', '-')
+    keep = ''.join((c if (c.isalnum() or c == '-') else '') for c in value)
     while '--' in keep:
         keep = keep.replace('--', '-')
     return keep.strip('-') or 'meeting'
@@ -148,15 +150,6 @@ def gh_headers():
     if token:
         headers['Authorization'] = 'Bearer ' + token
     return headers
-
-
-def gh_get(url, timeout=30):
-    req = urllib.request.Request(url, headers=gh_headers())
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.read()
-    except urllib.error.HTTPError as err:
-        raise RuntimeError(f'GitHub {err.code} {url}: {err.read().decode("utf-8", "replace")[:200]}') from err
 
 
 def gh_file(repo, branch, path):
@@ -562,11 +555,15 @@ def cmd_sync_truth(args, cfg):
     files_dir.mkdir(parents=True, exist_ok=True)
     manifest = []
     for f in snapshot.get('files') or []:
-        data = agent_bytes(cfg, '/api/agent/files/' + f['id'])
+        try:
+            data = agent_bytes(cfg, '/api/agent/files/' + f['id'])
+        except Exception as err:
+            print(json.dumps({'warning': f'файл {f.get("name")} не скачан', 'error': str(err)}, ensure_ascii=False), flush=True)
+            continue
         local = safe_file_name(f['id'] + '-' + f.get('name', 'file'))
         (files_dir / local).write_bytes(data)
         manifest.append({'id': f['id'], 'name': f.get('name', 'file'), 'mime': f.get('mime'),
-                         'size': f.get('size', len(data)), 'path': local})
+                         'size': f.get('size', len(data)), 'path': local, 'from': f.get('from', 'human')})
     (out / 'files.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
     result = {'ok': True, 'dir': str(out), 'files': ['launch.json', 'state.json', 'queue.json', 'truth.md', 'log.md', 'files.json'],
@@ -601,7 +598,7 @@ def fetch_github_truth(repo, branch, project_slug):
     for item in manifest:
         data = gh_file(repo, branch, base + '/files/' + item['path'])
         files.append({'id': item.get('id'), 'name': item.get('name'), 'mime': item.get('mime'),
-                      'data': base64.b64encode(data).decode('ascii'), 'from': 'human'})
+                      'data': base64.b64encode(data).decode('ascii'), 'from': item.get('from', 'human')})
     return launch, state, files
 
 
@@ -632,6 +629,12 @@ def cmd_restore(args, cfg):
     print(json.dumps({'ok': True, 'url': cfg['site'].rstrip('/') + '/m/' + res['token'],
                       'token': res['token'], 'status': res['status'], 'files': len(files)},
                      ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_close(args, cfg):
+    res = agent(cfg, '/api/agent/close')
+    print(json.dumps(res, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -685,12 +688,6 @@ def main():
         'wait': cmd_wait, 'sync-truth': cmd_sync_truth, 'close': cmd_close, 'restore': cmd_restore,
     }
     return handlers[args.cmd](args, cfg)
-
-
-def cmd_close(args, cfg):
-    res = agent(cfg, '/api/agent/close')
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0
 
 
 if __name__ == '__main__':
