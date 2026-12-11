@@ -1,0 +1,3374 @@
+<!DOCTYPE html>
+<!-- zai-template: v1
+version: 1.5.0
+updated: 2026-12-11
+description: Интерфейс «Совещание» студии (слой 2): единый самодостаточный HTML без сборки и внешних ресурсов. Ход совещания по протоколу meetings/protocol.md — ожидание первого сообщения, повестка, обсуждение, решения, отчёты, закрытие — с параллельными дорожками кадров и доски реализации. Обмен с ИИ-оператором идёт пакетами контракта meeting-packet.schema.json: интерфейс не вызывает модель напрямую. Онлайн-версия (mode online) обменивается теми же пакетами с сервером моста автоматически: раунды уходят POST /api/round, события ИИ приходят опросом GET /api/events, состояние после каждого сохранения становится файлом правды на сервере (POST /api/sync); буфер обмена не нужен. Открытие окна — по ссылке-адресу с токеном (/m/{токен}, с 1.4.1 — обычный URL без хэша; ранее #t=...): конфиг запуска и файл правды приходят с сервера. С версии 1.4.0 совещание, созданное в самом окне (без ссылки-токена), регистрируется на мосту через POST /api/window/create и сразу работает онлайн: раунды и файл правды идут на сервер, ИИ-оператор видит их без ручной пересылки. С версии 1.2.0 очередь двусторонняя: человек и роли пишут сообщения в любой момент, координатор потока (зарегистрированная роль платформы) передаёт их адресатам, статусы параллельной работы видны в зале и панели «Очередь». С версии 1.5.0 интерфейс публикуется на GitHub Pages: страница открывается обычным адресом /m/{токен} (без хэша), адрес сервера моста берётся из ссылки запуска (?bridge=) или из bridge.json рядом со страницей. Проверяется командой tools/meeting_ui.py check.
+-->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Совещание Z.AI Studio: интерфейс хода совещания человека и ролей студии">
+<title>Совещание — Z.AI Studio</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --bg: #F3F4F6;
+  --surface: #FFFFFF;
+  --surface-2: #F9FAFB;
+  --surface-3: #F3F4F6;
+  --line: #E5E7EB;
+  --line-2: #D1D5DB;
+  --text: #111827;
+  --text-2: #4B5563;
+  --text-3: #6B7280;
+  --text-4: #9CA3AF;
+  --accent: #4338CA;
+  --accent-hover: #3730A3;
+  --accent-soft: #EEF2FF;
+  --accent-line: #C7D2FE;
+  --l1: #475569;
+  --l1-soft: #F1F5F9;
+  --l1-line: #CBD5E1;
+  --l2: #0F766E;
+  --l2-soft: #F0FDFA;
+  --l2-line: #99F6E4;
+  --me: #92400E;
+  --me-soft: #FEF3C7;
+  --me-line: #FCD34D;
+  --ok: #15803D;
+  --ok-soft: #F0FDF4;
+  --ok-line: #BBF7D0;
+  --warn: #B45309;
+  --warn-soft: #FFFBEB;
+  --warn-line: #FDE68A;
+  --bad: #B91C1C;
+  --bad-soft: #FEF2F2;
+  --bad-line: #FECACA;
+  --info: #1D4ED8;
+  --info-soft: #EFF6FF;
+  --info-line: #BFDBFE;
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, .05);
+  --shadow: 0 1px 3px rgba(17, 24, 39, .06), 0 10px 30px -14px rgba(17, 24, 39, .22);
+  --r-lg: 16px;
+  --r: 12px;
+  --r-sm: 8px;
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+[data-theme="dark"] {
+  --bg: #0B1220;
+  --surface: #111A2C;
+  --surface-2: #15203A;
+  --surface-3: #1B2743;
+  --line: #243149;
+  --line-2: #324463;
+  --text: #E5E9F0;
+  --text-2: #B4BDCB;
+  --text-3: #8D99AC;
+  --text-4: #64748B;
+  --accent: #818CF8;
+  --accent-hover: #A5B4FC;
+  --accent-soft: #26305A;
+  --accent-line: #3B4A8C;
+  --l1: #A8B6CC;
+  --l1-soft: #1E293B;
+  --l1-line: #334155;
+  --l2: #2DD4BF;
+  --l2-soft: #0F2E2C;
+  --l2-line: #1F5F57;
+  --me: #FCD34D;
+  --me-soft: #3A2E0F;
+  --me-line: #6B5310;
+  --ok: #4ADE80;
+  --ok-soft: #0F2E1C;
+  --ok-line: #1F5F3A;
+  --warn: #FBBF24;
+  --warn-soft: #3A2E0F;
+  --warn-line: #6B5310;
+  --bad: #F87171;
+  --bad-soft: #3A1414;
+  --bad-line: #6B2020;
+  --info: #60A5FA;
+  --info-soft: #12263F;
+  --info-line: #254A7A;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow: 0 1px 3px rgba(0, 0, 0, .35), 0 10px 30px -14px rgba(0, 0, 0, .6);
+}
+
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+h1, h2, h3, p { margin: 0; }
+[hidden] { display: none !important; }
+a { color: var(--accent); }
+
+/* ---------- Оболочка приложения ---------- */
+.app {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr) 376px;
+  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-areas: "top top top" "hall stage panel";
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.brand { display: flex; align-items: center; gap: 10px; flex: none; }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 10px;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--l2));
+  color: #fff; font-weight: 700; font-size: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.brand-title { font-weight: 700; font-size: 15px; line-height: 1.15; letter-spacing: -.01em; }
+.brand-sub { font-size: 11px; color: var(--text-3); line-height: 1.2; white-space: nowrap; }
+.proj { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.proj-name {
+  font-size: 16px; font-weight: 650; letter-spacing: -.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 100%;
+}
+.proj-meta { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; }
+.top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; line-height: 18px;
+  background: var(--surface-3); color: var(--text-2);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.chip-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+.chip-l1 { background: var(--l1-soft); color: var(--l1); border-color: var(--l1-line); }
+.chip-l2 { background: var(--l2-soft); color: var(--l2); border-color: var(--l2-line); }
+.chip-ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-line); }
+.chip-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+.chip-bad { background: var(--bad-soft); color: var(--bad); border-color: var(--bad-line); }
+.chip-info { background: var(--info-soft); color: var(--info); border-color: var(--info-line); }
+
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface);
+  display: grid; place-items: center; color: var(--text-2);
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+.icon-btn svg { width: 18px; height: 18px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 14px; border-radius: 10px;
+  border: 1px solid var(--line-2); background: var(--surface);
+  font-weight: 600; font-size: 14px; line-height: 20px; white-space: nowrap;
+}
+.btn:hover { background: var(--surface-2); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+[data-theme="dark"] .btn-primary { color: #0B1220; }
+.btn-sm { padding: 5px 10px; font-size: 13px; line-height: 18px; border-radius: 8px; }
+.btn-danger { color: var(--bad); border-color: var(--bad-line); background: var(--bad-soft); }
+.btn-danger:hover { background: var(--bad-soft); filter: brightness(.97); }
+
+/* ---------- Зал (левая колонка) ---------- */
+.hall {
+  grid-area: hall;
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--surface-2);
+  border-right: 1px solid var(--line);
+}
+.hall-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding: 14px 16px 8px;
+}
+.hall-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); }
+.hall-count { font-size: 12px; color: var(--text-3); }
+.hall-scroll { overflow-y: auto; padding: 0 10px 12px; flex: 1; min-height: 0; }
+.hall-group { margin-bottom: 10px; }
+.group-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 650; color: var(--text-2);
+  padding: 8px 6px 4px;
+}
+.group-label .dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot-l1 { background: var(--l1); }
+.dot-l2 { background: var(--l2); }
+.dot-pending { background: var(--warn); }
+
+.member {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 8px; border-radius: 10px;
+  transition: background .15s ease;
+}
+.member:hover { background: var(--surface); }
+.member.is-speaking { background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.member.is-new { animation: pop .5s ease; }
+@keyframes pop { 0% { transform: scale(.96); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.m-body { min-width: 0; flex: 1; }
+.m-name { font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-sub { font-size: 12px; color: var(--text-3); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-state { flex: none; }
+
+.avatar {
+  --ring: var(--l1);
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; letter-spacing: .02em;
+  background: var(--surface); color: var(--ring);
+  box-shadow: inset 0 0 0 2px var(--ring);
+  position: relative;
+}
+.avatar.l2 { --ring: var(--l2); }
+.avatar.l1 { --ring: var(--l1); }
+.avatar.me { --ring: var(--me); background: var(--me-soft); }
+.avatar.human { --ring: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.avatar.pending { --ring: var(--warn); background: var(--warn-soft); color: var(--warn); }
+.avatar-sm { width: 28px; height: 28px; font-size: 10.5px; }
+.avatar-lg { width: 44px; height: 44px; font-size: 14px; }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.status-dot.seated { background: var(--ok); }
+.status-dot.speaking { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.status-dot.pending { background: var(--warn); }
+.status-dot.absent { background: var(--text-4); }
+.status-dot.thinking { background: var(--warn); animation: q-pulse 1.2s ease-in-out infinite; }
+.status-dot.replied { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+@keyframes q-pulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+.q-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.q-row:last-child { border-bottom: 0; }
+.q-row .chip { flex: none; margin-top: 1px; }
+.q-line { font-size: 12px; color: var(--text-3); font-weight: 600; }
+.q-text { font-size: 12.5px; color: var(--text); margin-top: 2px; word-break: break-word; }
+@media (prefers-reduced-motion: reduce) { .status-dot.thinking { animation: none; } }
+
+.hr-box {
+  margin: 0 10px 12px; padding: 12px;
+  border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--surface);
+}
+.hr-title { font-size: 13px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.hr-title svg { width: 16px; height: 16px; color: var(--l2); }
+.hr-stat { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); padding: 2px 0; }
+.hr-stat b { color: var(--text); font-weight: 650; }
+.hr-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+
+/* ---------- Центральная колонка ---------- */
+.stage {
+  grid-area: stage;
+  display: flex; flex-direction: column;
+  min-height: 0; min-width: 0;
+  background: var(--surface);
+}
+.stepper {
+  display: flex; align-items: center; gap: 4px;
+  padding: 10px 20px 4px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto; scrollbar-width: none;
+}
+.stepper::-webkit-scrollbar { display: none; }
+.step { display: flex; align-items: center; gap: 6px; flex: none; color: var(--text-4); font-size: 12.5px; font-weight: 600; }
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1.5px solid var(--line-2); font-size: 11.5px;
+  background: var(--surface);
+}
+.step.done { color: var(--ok); }
+.step.done .step-num { background: var(--ok-soft); border-color: var(--ok-line); color: var(--ok); }
+.step.current { color: var(--accent); }
+.step.current .step-num { background: var(--accent); border-color: var(--accent); color: #fff; }
+[data-theme="dark"] .step.current .step-num { color: #0B1220; }
+.step-link { flex: none; width: 16px; height: 1px; background: var(--line-2); }
+.hint-line {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 20px; font-size: 13px; color: var(--text-2);
+  background: var(--surface-2); border-bottom: 1px solid var(--line);
+}
+.hint-line svg { width: 15px; height: 15px; color: var(--accent); flex: none; }
+.hint-line span { min-width: 0; }
+
+.transcript {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 18px 20px 12px;
+  scroll-behavior: smooth;
+}
+.ev { margin: 0 0 14px; max-width: 100%; animation: rise .28s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ev-system {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12.5px; color: var(--text-3);
+}
+.ev-system::before, .ev-system::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ev-system span { flex: none; text-align: center; max-width: 80%; }
+.ev-stage {
+  margin: 20px 0 16px;
+  font-size: 13px; font-weight: 700; color: var(--accent);
+  display: flex; align-items: center; gap: 10px;
+}
+.ev-stage::after { content: ""; flex: 1; height: 1px; background: var(--accent-line); }
+.ev-human { display: flex; justify-content: flex-end; }
+.human-bubble {
+  max-width: min(78%, 680px);
+  padding: 10px 14px; border-radius: 16px 16px 4px 16px;
+  background: var(--me-soft); border: 1px solid var(--me-line); color: var(--text);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.human-meta { font-size: 12px; color: var(--text-3); text-align: right; margin-bottom: 4px; }
+
+.msg { display: flex; gap: 10px; align-items: flex-start; }
+.msg-body { min-width: 0; flex: 1; }
+.msg-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.msg-who { font-size: 14px; font-weight: 650; }
+.msg-sub { font-size: 12px; color: var(--text-3); }
+.msg-time { font-size: 11.5px; color: var(--text-4); }
+.msg-text {
+  font-size: 14.5px; line-height: 1.55;
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 4px 14px 14px 14px; padding: 9px 13px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.blocks { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; overflow: hidden; background: var(--surface-2); }
+.blocks > div { padding: 6px 12px; border-top: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.blocks > div:nth-child(-n+2) { border-top: 0; }
+.blocks > .b-label { font-size: 11.5px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; background: var(--surface-3); }
+.light { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 13px; }
+.light::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.light.green { color: var(--ok); }
+.light.yellow { color: var(--warn); }
+.light.red { color: var(--bad); }
+
+.card {
+  border: 1px solid var(--line); border-left-width: 4px;
+  border-radius: 4px 12px 12px 4px;
+  background: var(--surface-2);
+  padding: 10px 14px;
+}
+.card-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.card-title svg { width: 14px; height: 14px; }
+.card-text { font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.card-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--text-2); }
+.card-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.card.decision { border-left-color: var(--accent); }
+.card.decision.vetoed { border-left-color: var(--bad); opacity: .8; }
+.card.hr { border-left-color: var(--l2); }
+.card.hr.declined { border-left-color: var(--text-4); opacity: .8; }
+.card.task { border-left-color: var(--info); }
+.card.report { border-left-color: var(--ok); }
+.card.dispute { border-left-color: var(--warn); }
+.position { padding: 6px 0; border-top: 1px dashed var(--line-2); font-size: 14px; }
+.position:first-of-type { border-top: 0; }
+.position b { font-weight: 650; }
+.position span { color: var(--text-2); }
+.task-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.task-line .id { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--info); }
+
+.bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; flex: 1; min-width: 80px; }
+.bar > i { display: block; height: 100%; background: var(--ok); border-radius: 3px; transition: width .4s ease; }
+.bar > i.review { background: var(--info); }
+.bar > i.blocked { background: var(--bad); }
+
+.typing { display: flex; align-items: center; gap: 6px; padding: 8px 13px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; color: var(--text-3); font-size: 13px; width: fit-content; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-4); animation: blink 1.2s infinite; }
+.typing i:nth-child(2) { animation-delay: .2s; }
+.typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+.empty {
+  height: 100%; min-height: 240px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  gap: 10px; padding: 24px 16px; color: var(--text-2);
+}
+.empty h2 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--text); }
+.empty p { font-size: 14.5px; max-width: 460px; }
+.empty .ring { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 10px var(--surface-2); margin-bottom: 10px; }
+.empty .ring svg { width: 28px; height: 28px; }
+.pulse { animation: pulse 2.2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); } 50% { box-shadow: 0 0 0 14px var(--accent-soft); } }
+.suggests { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.suggest {
+  border: 1px solid var(--line-2); background: var(--surface);
+  border-radius: 999px; padding: 7px 13px; font-size: 13.5px; text-align: left; color: var(--text-2);
+}
+.suggest:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+/* ---------- Пакет раунда и редактор ---------- */
+.bridge-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 0 16px; padding: 10px 14px;
+  border: 1px solid var(--accent-line); border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 14px;
+}
+.bridge-bar svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.bridge-bar .grow { flex: 1; min-width: 160px; }
+.composer { border-top: 1px solid var(--line); padding: 10px 16px 14px; background: var(--surface); }
+.queue-box { border: 1px solid var(--warn-line); background: var(--warn-soft); border-radius: var(--r); padding: 8px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+.queue-head { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--warn); }
+.queue-head span { color: var(--text-3); font-weight: 400; }
+.queue-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 8px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); }
+.queue-to { flex: none; font-size: 11.5px; color: var(--text-3); white-space: nowrap; }
+.queue-text { flex: 1 1 auto; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-item .icon-btn { flex: none; width: 24px; height: 24px; }
+.quick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.quick-chip {
+  border: 1px solid var(--line-2); background: var(--surface-2);
+  border-radius: 999px; padding: 4px 11px; font-size: 13px; font-weight: 600; color: var(--text-2);
+}
+.quick-chip:hover { border-color: var(--accent); color: var(--accent); }
+.composer-row { display: flex; align-items: flex-end; gap: 8px; }
+.composer select {
+  flex: none; max-width: 190px; height: 40px;
+  border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface-2);
+  padding: 0 8px; font-size: 13.5px;
+}
+.composer textarea {
+  flex: 1; min-width: 0; resize: none; height: 40px; max-height: 132px;
+  border: 1px solid var(--line-2); border-radius: 12px;
+  padding: 9px 13px; background: var(--surface-2); line-height: 22px;
+  font-size: 15px;
+}
+.composer textarea:focus, .composer select:focus { outline: 2px solid var(--accent-line); border-color: var(--accent); }
+.composer .btn-primary { height: 40px; flex: none; }
+.composer-note { font-size: 12px; color: var(--text-3); margin-top: 6px; }
+
+/* ---------- Правая панель ---------- */
+.panel {
+  grid-area: panel;
+  display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  background: var(--surface-2); border-left: 1px solid var(--line);
+}
+.tabs { display: flex; flex-wrap: wrap; padding: 8px 8px 0; gap: 2px; border-bottom: 1px solid var(--line); }
+.tab {
+  flex: 0 1 auto; padding: 8px 10px; border: 0; background: none;
+  font-size: 13px; font-weight: 600; color: var(--text-3);
+  border-bottom: 2px solid transparent; white-space: nowrap;
+}
+.tab .count { font-size: 11px; padding: 1px 5px; border-radius: 999px; background: var(--surface-3); margin-left: 4px; color: var(--text-2); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab.active .count { background: var(--accent-soft); color: var(--accent); }
+.panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
+.panel-body.full { padding: 0; overflow: auto; }
+
+.agenda-item {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+  padding: 10px 12px; margin-bottom: 8px;
+}
+.agenda-item.deferred { border-style: dashed; opacity: .85; }
+.agenda-n {
+  flex: none; width: 22px; height: 22px; border-radius: 7px;
+  display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  background: var(--surface-3); color: var(--text-2);
+}
+.agenda-item.closed .agenda-n { background: var(--ok-soft); color: var(--ok); }
+.agenda-top { display: flex; gap: 8px; align-items: flex-start; }
+.agenda-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; }
+.agenda-roles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; padding-left: 30px; }
+.agenda-item input[type="text"] {
+  width: 100%; border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 10px; background: var(--surface-2); font-size: 14px;
+}
+.agenda-edit { padding-left: 30px; margin-top: 6px; display: flex; gap: 6px; flex-direction: column; }
+.role-pick { display: flex; flex-wrap: wrap; gap: 4px; }
+.role-pick button { border: 1px solid var(--line-2); background: var(--surface-2); border-radius: 999px; padding: 2px 9px; font-size: 12px; }
+.role-pick button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.quorum-warn { font-size: 12.5px; color: var(--warn); margin-top: 6px; padding-left: 30px; }
+.panel-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.panel-actions .btn { width: 100%; }
+.field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+.field select, .field input {
+  width: 100%; height: 38px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); padding: 0 10px; font-size: 14px;
+}
+
+.board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.col-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); display: flex; justify-content: space-between; padding: 2px 2px 6px; }
+.col { min-width: 0; }
+.task-card {
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  padding: 8px 10px; margin-bottom: 6px; font-size: 13px;
+}
+.task-card.blocked { border-color: var(--bad-line); background: var(--bad-soft); }
+.task-card.done { opacity: .75; }
+.task-id { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--info); }
+.task-title { font-size: 13px; line-height: 1.35; margin: 2px 0 6px; overflow-wrap: anywhere; }
+.task-meta { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 12px; flex-wrap: wrap; }
+.task-meta .avatar { width: 20px; height: 20px; font-size: 8px; }
+.task-warn { color: var(--warn); font-size: 12px; margin-top: 4px; }
+.board-summary { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.wip-warn { font-size: 12.5px; color: var(--warn); margin-top: 8px; }
+
+.dec-row { display: flex; gap: 8px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.dec-row:first-child { border-top: 0; }
+.dec-row .id { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--accent); flex: none; padding-top: 2px; }
+
+.bridge-step { display: flex; gap: 10px; padding: 8px 0; font-size: 13.5px; color: var(--text-2); }
+.bridge-step b { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+.bridge-box { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px; margin-top: 12px; }
+.bridge-box h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bridge-box pre {
+  margin: 0; max-height: 240px; overflow: auto; padding: 10px;
+  background: var(--surface-3); border-radius: 8px;
+  font: 12px/1.5 var(--mono); white-space: pre; color: var(--text-2);
+  max-width: 100%;
+}
+.bridge-box textarea {
+  width: 100%; min-height: 120px; resize: vertical;
+  border: 1px solid var(--line-2); border-radius: 8px; padding: 10px;
+  font: 12px/1.5 var(--mono); background: var(--surface-3);
+}
+.bridge-box textarea:focus { outline: 2px solid var(--accent-line); border-color: var(--accent); }
+.muted { color: var(--text-3); font-size: 13px; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 10px; padding: 2px; gap: 2px; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.seg button.on { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- Диалоги и уведомления ---------- */
+.modal-bg {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(17, 24, 39, .45);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.modal {
+  width: 100%; max-width: 680px; max-height: min(88vh, 760px);
+  display: flex; flex-direction: column;
+  background: var(--surface); border-radius: var(--r-lg);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.modal.small { max-width: 440px; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; }
+.modal-head h3 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.modal-body { padding: 0 20px 16px; overflow-y: auto; font-size: 14.5px; }
+.modal-body p { margin-bottom: 10px; }
+.modal-body ul, .modal-body ol { padding-left: 20px; margin: 0 0 10px; }
+.modal-body li { margin-bottom: 4px; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.modal pre { margin: 0; padding: 12px; background: var(--surface-3); border-radius: 10px; font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 46vh; overflow-y: auto; }
+
+.toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
+.toast {
+  padding: 10px 14px; border-radius: 12px; background: var(--ink); color: var(--bg);
+  font-size: 13.5px; box-shadow: var(--shadow);
+  display: flex; gap: 8px; align-items: flex-start;
+  animation: rise .25s ease both;
+}
+.toast.err { background: var(--bad); color: #fff; }
+.toast.ok { background: var(--ok); color: #fff; }
+.toast svg { width: 18px; height: 18px; flex: none; }
+
+/* ---------- Экран запуска ---------- */
+.launch {
+  grid-column: 1 / -1; grid-row: 1 / -1;
+  overflow-y: auto;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(900px 420px at 15% -10%, var(--accent-soft), transparent 60%),
+    radial-gradient(700px 400px at 100% 110%, var(--l2-soft), transparent 60%),
+    var(--bg);
+}
+.launch-card {
+  width: 100%; max-width: 880px;
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  background: var(--surface); border-radius: 20px; box-shadow: var(--shadow);
+  overflow: hidden; border: 1px solid var(--line);
+}
+.launch-hero { padding: 32px 32px 28px; background: linear-gradient(160deg, var(--accent-soft), var(--surface) 70%); }
+.launch-hero h1 { font-size: 30px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; margin: 14px 0 10px; }
+.launch-hero h1 span { color: var(--accent); }
+.launch-hero p { color: var(--text-2); font-size: 15px; }
+.launch-form { padding: 28px 32px; display: flex; flex-direction: column; gap: 14px; }
+.launch-form h2 { font-size: 16px; font-weight: 700; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.check { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--text-2); }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+.launch-steps { display: grid; gap: 10px; margin-top: 18px; }
+.launch-step { display: flex; gap: 10px; font-size: 14px; color: var(--text-2); }
+.launch-step b { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 8px; background: var(--surface); color: var(--accent); font-size: 12px; box-shadow: var(--shadow-sm); }
+.resume { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.resume h3 { font-size: 12px; font-weight: 650; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; }
+.resume-item { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); min-width: 0; }
+.resume-item .resume-text { flex: 1 1 160px; min-width: 0; }
+.resume-item b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resume-item small { display: block; color: var(--text-3); font-size: 12px; margin-top: 2px; }
+.resume-empty { font-size: 13px; color: var(--text-3); }
+.scheme { width: 100%; height: auto; margin-top: 8px; }
+.scheme text { font-family: var(--font); fill: var(--text-2); }
+.scheme .s-title { fill: var(--text); font-weight: 700; }
+.scheme .s-box { fill: var(--surface); stroke: var(--line-2); }
+.scheme .s-accent { fill: var(--accent); }
+.scheme .s-arrow { stroke: var(--text-4); fill: none; }
+.scheme .s-head { fill: var(--text-4); }
+.typing svg { width: 16px; height: 16px; color: var(--text-3); flex: none; }
+.msg > svg { width: 18px; height: 18px; color: var(--text-3); flex: none; margin-top: 10px; }
+.btn svg { width: 16px; height: 16px; }
+
+/* ---------- Адаптивность ---------- */
+.backdrop { display: none; }
+.mobnav { display: none; }
+
+@media (max-width: 1240px) {
+  .app { grid-template-columns: 248px minmax(0, 1fr) 336px; }
+}
+
+@media (max-width: 1040px) {
+  .app { grid-template-columns: 248px minmax(0, 1fr); grid-template-areas: "top top" "hall stage"; }
+  .panel {
+    position: fixed; top: 56px; right: 0; bottom: 0;
+    width: min(400px, 94vw); z-index: 40;
+    transform: translateX(105%); transition: transform .25s ease;
+    box-shadow: var(--shadow);
+  }
+  body.panel-open .panel { transform: none; }
+  body.panel-open .backdrop { display: block; position: fixed; inset: 56px 0 0 0; z-index: 35; background: rgba(17, 24, 39, .35); }
+}
+
+@media (max-width: 740px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top" "stage" "nav";
+  }
+  .topbar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
+  .brand-sub { display: none; }
+  .proj { flex-basis: 100%; order: 3; flex-wrap: wrap; gap: 6px; }
+  .proj-name { font-size: 15px; max-width: none; }
+  .hall {
+    display: none; border-right: 0;
+  }
+  /* Вид «Зал» занимает место сцены (область stage всегда есть в карте областей), сцена скрывается. */
+  body[data-view="hall"] .hall { display: flex; grid-area: stage; min-height: 0; }
+  body[data-view="hall"] .stage { display: none; }
+  .panel { top: 0; width: 100vw; }
+  body.panel-open .backdrop { inset: 0; }
+  .stepper { padding: 8px 12px 2px; }
+  .step:not(.current):not(.done) .step-label { display: none; }
+  .hint-line { padding: 6px 12px; }
+  .transcript { padding: 12px; }
+  .human-bubble { max-width: 90%; }
+  .blocks { grid-template-columns: 64px minmax(0, 1fr); }
+  .composer { padding: 8px 10px 10px; }
+  .composer select { max-width: 132px; }
+  .composer .btn-primary span { display: none; }
+  .composer .btn-primary svg { display: block; }
+  .composer-note { display: none; }
+  .panel { top: 0; }
+  .mobnav {
+    grid-area: nav; display: flex;
+    border-top: 1px solid var(--line); background: var(--surface);
+  }
+  .mobnav button {
+    flex: 1; border: 0; background: none; padding: 7px 4px 9px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 11.5px; font-weight: 600; color: var(--text-3);
+  }
+  .mobnav button.on { color: var(--accent); }
+  .mobnav svg { width: 20px; height: 20px; }
+  .launch-card { grid-template-columns: minmax(0, 1fr); }
+  .launch-hero, .launch-form { padding: 22px 20px; }
+  .launch-hero h1 { font-size: 24px; }
+  .field-row { grid-template-columns: 1fr; }
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .bridge-bar { margin: 0 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body data-view="stage">
+<div id="jsDead" style="position:fixed;top:0;left:0;right:0;z-index:9999;padding:14px 18px;background:#b3261e;color:#fff;font:14px/1.5 system-ui,sans-serif;">⚠
+  Если вы видите эту полосу — в этом окне JavaScript не запустился, кнопки работать не будут. Скачайте файл и откройте его в обычном браузере (Chrome, Firefox, Edge, Safari) — в окне предпросмотра чата скрипты часто отключены.</div>
+<!-- Пакет запуска: tools/meeting_ui.py launch вшивает сюда JSON контракта meeting-packet (kind: launch). В шаблоне репозитория пакет пуст (null) — открывается экран запуска. -->
+<script id="meeting-launch" type="application/json">null</script>
+
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">С</span>
+      <div>
+        <div class="brand-title">Совещание</div>
+        <div class="brand-sub">Z.AI Studio · слой 2</div>
+      </div>
+    </div>
+    <div class="proj">
+      <div class="proj-name" id="projName">Проект</div>
+      <div class="proj-meta" id="projMeta"></div>
+    </div>
+    <div class="top-actions">
+      <span class="chip chip-accent" id="modeChip">Мост к ИИ</span>
+      <span class="chip" id="netChip" hidden></span>
+      <span class="chip chip-warn" id="queueChip" hidden>Очередь: 0</span>
+      <button class="icon-btn" id="btnHelp" type="button" aria-label="Как это работает"></button>
+      <button class="icon-btn" id="btnTheme" type="button" aria-label="Сменить тему"></button>
+      <button class="icon-btn" id="btnPanel" type="button" aria-label="Открыть панель повестки и доски"></button>
+      <button class="icon-btn" id="btnMenu" type="button" aria-label="Меню совещания"></button>
+    </div>
+  </header>
+
+  <aside class="hall" aria-label="Зал совещания">
+    <div class="hall-head">
+      <div class="hall-title">Зал совещания</div>
+      <div class="hall-count" id="hallCount"></div>
+    </div>
+    <div class="hall-scroll" id="hallGroups"></div>
+    <div class="hr-box" id="hrBox"></div>
+  </aside>
+
+  <main class="stage">
+    <div class="stepper" id="stepper" aria-label="Этапы совещания"></div>
+    <div class="hint-line" id="hintLine"></div>
+    <div class="transcript" id="transcript" role="log" aria-live="polite" aria-label="Ход совещания"></div>
+    <div class="bridge-bar" id="bridgeBar" hidden></div>
+    <div class="composer">
+      <div class="queue-box" id="queueBox" hidden></div>
+      <div class="quick" id="quick"></div>
+      <div class="composer-row">
+        <select id="to" aria-label="Кому адресовано сообщение"></select>
+        <textarea id="msg" rows="1" placeholder="Напишите залу…" aria-label="Сообщение залу"></textarea>
+        <button class="btn" id="enqueue" type="button" aria-label="Поставить в очередь, не отправляя раунд" title="В очередь — без отправки раунда: можно накопить несколько сообщений"><span>＋</span></button>
+        <button class="btn btn-primary" id="send" type="button" aria-label="Отправить"><span>Отправить</span></button>
+      </div>
+      <div class="composer-note" id="composerNote"></div>
+    </div>
+  </main>
+
+  <aside class="panel" aria-label="Повестка, решения, доска и мост к ИИ">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="panel-body" id="panelBody"></div>
+  </aside>
+
+  <nav class="mobnav" id="mobnav" aria-label="Разделы совещания"></nav>
+  <div class="backdrop" id="backdrop"></div>
+</div>
+
+<div class="app" id="launchView">
+  <div class="launch">
+    <div class="launch-card">
+      <div class="launch-hero">
+        <span class="chip chip-accent" id="launchVer">Контракт meeting-packet 1.1.0</span>
+        <h1>Совещание <span>человека и ролей</span> студии</h1>
+        <p>Один зал для слоёв платформы и студии: обсуждение, решения, кадры и параллельная реализация проекта — по протоколу совещаний. Писать можно в любой момент: пока роли отвечают, ваши сообщения копятся в очереди.</p>
+        <div class="launch-steps">
+          <div class="launch-step"><b>1</b><div>Напишите в чате ИИ: «Запусти совещание по проекту …» — ИИ соберёт зал и откроет интерфейс уже в ожидании вашего первого сообщения.</div></div>
+          <div class="launch-step"><b>2</b><div>Пишите залу когда угодно: сообщения во время ответа ролей встают в очередь — как и сообщения самих ролей. Координатор потока (роль платформы) передаёт их адресатам в порядке поступления, статусы видны в панели «Очередь» и точками в зале.</div></div>
+          <div class="launch-step"><b>3</b><div>Отдел кадров подключает недостающие роли, задачи идут на доску — проект реализуется по ходу совещания.</div></div>
+        </div>
+        <div id="launchScheme"></div>
+      </div>
+      <form class="launch-form" id="launchForm">
+        <h2>Открыть совещание вручную</h2>
+        <div class="field">
+          <label for="lfName">Название проекта</label>
+          <input id="lfName" type="text" maxlength="80" placeholder="Например: Трекер привычек" autocomplete="off">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="lfType">Тип совещания</label>
+            <select id="lfType"></select>
+          </div>
+          <div class="field">
+            <label for="lfProfile">Профиль масштаба</label>
+            <select id="lfProfile">
+              <option value="S">S — скрипт или утилита</option>
+              <option value="M" selected>M — приложение или сайт</option>
+              <option value="L">L — профессиональный софт</option>
+              <option value="XL">XL — ААА-игра</option>
+            </select>
+          </div>
+        </div>
+        <label class="check"><input id="lfNew" type="checkbox" checked> Новый проект: в зале роли слоя 1, исполнителей подключает отдел кадров</label>
+        <button class="btn btn-primary" type="submit" id="lfStart">Начать совещание</button>
+        <button class="btn" type="button" id="lfDemo">Посмотреть демо-сценарий</button>
+        <section class="resume" id="resumeBox" hidden aria-label="Сохранённые совещания">
+          <h3 id="resumeTitle">Сохранённые совещания в этом браузере</h3>
+          <div id="resumeItems"></div>
+        </section>
+        <p class="muted">При запуске вручную идентификаторы проекта и протокола присвоит ИИ при первом пакете. На сервере моста совещание подключается к ИИ автоматически: раунды и правда уходят на сервер, локальная копия страницы работает через пакеты вручную. Демо отвечает встроенным сценарием, а не моделью.</p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="modals"></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+'use strict';
+
+/* ===== 0. Страховка: любая ошибка видна пользователю, а не «мёртвые кнопки» ===== */
+function showFatal(what, err) {
+  var d = document.getElementById('appErr');
+  if (!d) {
+    d = document.createElement('div');
+    d.id = 'appErr';
+    d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9998;padding:12px 18px;background:#7a1f1a;color:#fff;font:13px/1.5 system-ui,sans-serif;white-space:pre-wrap;';
+    (document.body || document.documentElement).appendChild(d);
+  }
+  d.textContent = what + ': ' + (err && err.message ? err.message : String(err)) + ' — передайте этот текст в чат, файл починят.';
+}
+window.addEventListener('error', function (e) { showFatal('Ошибка интерфейса', (e && e.error) || e); });
+
+/* ========== 1. Константы и каталог ролей ========== */
+const CONTRACT = 'meeting-packet';
+const VERSION = '1.2.0';
+const REPLY_BUDGET_CHARS = 900;   // около 150 токенов реплики роли по протоколу
+const STORE_PREFIX = 'zai-meeting:';
+const THEME_KEY = 'zai-meeting-theme';
+
+const STAGES = [
+  { id: 'awaiting_first_message', label: 'Ожидание сообщения' },
+  { id: 'agenda', label: 'Повестка' },
+  { id: 'discussion', label: 'Обсуждение' },
+  { id: 'decisions', label: 'Решения' },
+  { id: 'reports', label: 'Отчёты' },
+  { id: 'closed', label: 'Закрытие' }
+];
+
+const MEETING_TYPES = {
+  kickoff: 'Кикофф — приём проекта',
+  staffing: 'Кадровое совещание',
+  daily: 'Ежедневная синхронизация',
+  'task-review': 'Приёмка задачи',
+  'architecture-review': 'Архитектурный обзор',
+  retro: 'Ретроспектива',
+  'release-gate': 'Релизные ворота'
+};
+
+const PROFILES = { S: 'Скрипт или утилита', M: 'Приложение или сайт', L: 'Профессиональный софт', XL: 'ААА-игра' };
+const LIFECYCLE = ['intake', 'discovery', 'architecture', 'development', 'qa', 'release-candidate', 'released'];
+
+/* Роли слоя 1 — платформа: название и предмет мандата (по .ai/registry/roles.json слоя 1). */
+const L1 = {
+  'product-owner': ['Владелец продукта', 'требования и критерии приёмки'],
+  architect: ['Архитектор платформы', 'технический дизайн и стек'],
+  implementer: ['Разработчик платформы', 'реализация кода и тестов'],
+  'qa-engineer': ['Инженер по качеству', 'тест-планы и верификация DoD'],
+  'perf-engineer': ['Инженер производительности', 'бенчмарки и бюджеты'],
+  'release-manager': ['Релиз-менеджер платформы', 'релиз-чеклисты и заметки'],
+  'idea-generator': ['Генератор идей', 'варианты и гипотезы'],
+  critic: ['Критик', 'независимая оценка и вердикт'],
+  'ops-admin': ['Администратор платформы', 'workflows и раннеры'],
+  'ops-hr': ['HR платформы', 'создание и сопровождение ролей'],
+  'ops-templater': ['Шаблонизатор', 'шаблоны проектов'],
+  'ops-sre': ['SRE платформы', 'диагностика сбоев и хотфиксы'],
+  'ops-observer': ['Наблюдатель', 'фоновый аудит застреваний'],
+  'ops-economist': ['Экономист', 'бюджет и стоимость задач'],
+  'ops-security': ['Безопасник', 'секреты и уязвимости'],
+  'ops-memory': ['Память платформы', 'состояние проектов и ADR'],
+  'ops-reviewer': ['Ревьюер платформы', 'ревью артефактов мета-ролей'],
+  /* Служебная роль совещания (в реестре платформы отсутствует): держит очередь сообщений и параллельную работу ролей. */
+  'flow-coordinator': ['Координатор потока', 'очередь сообщений и параллельная работа ролей']
+};
+
+/* Роли слоя 2 — студия: название и зона (по .ai/hr/role-pool.json). */
+const L2 = {
+  producer: ['Продюсер проекта', 'management'],
+  'business-analyst': ['Бизнес-аналитик', 'requirements'],
+  'system-architect': ['Системный архитектор', 'architecture'],
+  'game-designer': ['Геймдизайнер', 'game-design'],
+  'ux-ui-designer': ['UX/UI-дизайнер', 'ux-ui'],
+  'frontend-developer': ['Фронтенд-разработчик', 'frontend'],
+  'backend-developer': ['Бэкенд-разработчик', 'backend'],
+  'game-developer': ['Геймдев-разработчик', 'game-engine'],
+  'mobile-developer': ['Мобильный разработчик', 'mobile'],
+  'qa-engineer': ['QA-инженер', 'quality'],
+  'devops-engineer': ['DevOps-инженер', 'infrastructure'],
+  'data-specialist': ['Специалист по данным', 'data'],
+  'security-officer': ['Специалист по безопасности', 'security'],
+  'technical-writer': ['Технический писатель', 'documentation'],
+  'release-manager': ['Релиз-менеджер', 'release'],
+  'weak-models-coordinator': ['Координатор слабых моделей', 'delegation'],
+  'hr-department': ['Отдел кадров', 'staffing']
+};
+
+/* Новый проект: в зале роли слоя 1 (устав, продукт, риски, кадры, поток) и ядро студии. */
+const KICKOFF_L1 = ['product-owner', 'architect', 'critic', 'idea-generator', 'qa-engineer', 'ops-hr', 'flow-coordinator'];
+const CORE_L2 = ['producer', 'hr-department'];
+
+/* Шаблоны повестки по типам совещания (обязательные участники — по meetings/protocol.md). */
+const AGENDA_TEMPLATES = {
+  kickoff: [
+    { text: 'Ценность продукта и критерии успеха', roles: [['product-owner', 1]] },
+    { text: 'Архитектура и стек: модули и контракты', roles: [['architect', 1]] },
+    { text: 'Риски и стратегия проверки качества', roles: [['critic', 1], ['qa-engineer', 1]] },
+    { text: 'Кадровый план: зоны, задачи и роли исполнителей', roles: [['ops-hr', 1], ['hr-department', 2]] },
+    { text: 'План первого релиза и ворота', roles: [['producer', 2]] }
+  ],
+  staffing: [
+    { text: 'Кадровый разрыв: зоны без активных ролей', roles: [['hr-department', 2]] },
+    { text: 'Запросы ролей RR-XXXX и обоснования', roles: [['hr-department', 2]] },
+    { text: 'Нагрузка ролей: не более 2 активных задач', roles: [['hr-department', 2], ['producer', 2]] }
+  ],
+  daily: [
+    { text: 'Отчёты по активным задачам', roles: [['producer', 2]] },
+    { text: 'Задачи в статусе blocked', roles: [['producer', 2]] },
+    { text: 'Новые задачи и перераспределение', roles: [['producer', 2], ['hr-department', 2]] }
+  ],
+  'task-review': [
+    { text: 'Демонстрация результата и критерия приёмки', roles: [['producer', 2]] },
+    { text: 'Вердикт приёмки', roles: [['qa-engineer', 2]] }
+  ],
+  'architecture-review': [
+    { text: 'Изменение модулей и контрактов', roles: [['system-architect', 2]] },
+    { text: 'Влияние на затронутые роли и миграция', roles: [['system-architect', 2], ['producer', 2]] }
+  ],
+  retro: [
+    { text: 'Что удалось и что мешало', roles: [['producer', 2]] },
+    { text: 'Уроки в задачи и обратная связь по ролям', roles: [['hr-department', 2], ['producer', 2]] }
+  ],
+  'release-gate': [
+    { text: 'Чек-лист релизных ворот', roles: [['release-manager', 2], ['qa-engineer', 2]] },
+    { text: 'Подпись человека на публикацию', roles: [['producer', 2]] }
+  ]
+};
+
+const ICONS = {
+  send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
+  menu: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  gavel: '<path d="m14 13-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  queue: '<path d="M4 6h16M4 12h10M4 18h7"/><path d="m17 15 4 3-4 3"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  spark: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',
+  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  play: '<path d="m6 4 14 8-14 8z"/>'
+};
+
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.info) + '</svg>';
+}
+
+/* ========== 2. Состояние и утилиты ========== */
+let state = null;        // состояние совещания
+let playing = false;     // идёт проигрывание событий ответного пакета
+let activeTab = 'agenda';
+let restored = false;
+
+function keyOf(role) {
+  if (!role || role.slug === 'human') { return '0:human'; }
+  return (role.layer === 1 ? '1:' : '2:') + role.slug;
+}
+
+function infoOf(role) {
+  const key = keyOf(role);
+  if (key === '0:human') { return { key: key, slug: 'human', layer: 0, title: 'Вы', sub: 'человек' }; }
+  const table = role.layer === 1 ? L1 : L2;
+  const row = table[role.slug];
+  if (row) { return { key: key, slug: role.slug, layer: role.layer, title: row[0], sub: role.layer === 1 ? 'слой 1 · ' + row[1] : 'слой 2 · зона ' + row[1] }; }
+  return { key: key, slug: role.slug, layer: role.layer, title: role.title || role.slug, sub: 'слой ' + role.layer };
+}
+
+function roleRef(key) {
+  if (key === '0:human') { return { slug: 'human', layer: 0 }; }
+  const parts = key.split(':');
+  return { slug: parts[1], layer: Number(parts[0]) };
+}
+
+function initials(title) {
+  const words = String(title).replace(/[«»"]/g, '').split(/\s+/).filter(Boolean);
+  if (words.length === 1) { return words[0].slice(0, 2).toUpperCase(); }
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+function avatarHtml(key, cls) {
+  const info = infoOf(roleRef(key));
+  const layerCls = info.layer === 0 ? 'human' : (info.layer === 1 ? 'l1' : 'l2');
+  return '<span class="avatar ' + layerCls + ' ' + (cls || '') + '" title="' + esc(info.title) + '" aria-hidden="true">' + esc(initials(info.title)) + '</span>';
+}
+
+function esc(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function el(html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html.trim();
+  return tpl.content.firstElementChild;
+}
+
+function $(id) { return document.getElementById(id); }
+
+function fmtTime(ts) {
+  const d = new Date(ts || Date.now());
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function today() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function reduceMotion() {
+  return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function newState(cfg) {
+  return {
+    schema: 'zai-meeting-state/1',
+    meeting: { id: cfg.meeting.id, type: cfg.meeting.type },
+    project: {
+      id: cfg.project.id || null,
+      name: cfg.project.name,
+      new: !!cfg.project.new,
+      profile: cfg.project.profile || 'M',
+      lifecycle_stage: cfg.project.lifecycle_stage || 'intake'
+    },
+    mode: cfg.mode || 'bridge',
+    stage: 'awaiting_first_message',
+    round: 0,
+    awaiting: 'message',
+    hint: 'Совещание открыто. Роли в зале и ждут вашего первого сообщения.',
+    participants: cfg.participants.map(function (p) {
+      return { slug: p.slug, layer: p.layer, status: 'seated', round: 0 };
+    }),
+    agenda: { status: 'none', items: [] },
+    decisions: [],
+    tasks: [],
+    hr: [],
+    queue: [],
+    qid: 0,
+    roleStatus: {},
+    log: [],
+    transcript: [],
+    pending: null,
+    demo: { step: 'first', flags: {} },
+    started: Date.now(),
+    closed: null,
+    summary: ''
+  };
+}
+
+function storeKey() {
+  return STORE_PREFIX + state.meeting.id + ':' + state.project.name;
+}
+
+function save() {
+  state.updated = Date.now();
+  try { localStorage.setItem(storeKey(), JSON.stringify(state)); } catch (err) { /* хранилище недоступно — совещание живёт до перезагрузки */ }
+  netScheduleSync();
+}
+
+/* Сохранённые совещания: продолжить после перезагрузки или вернуться к закрытому протоколу. */
+function savedMeetings() {
+  const found = [];
+  let i = 0;
+  try {
+    for (i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!key || key.indexOf(STORE_PREFIX) !== 0) { continue; }
+      let data = null;
+      try { data = JSON.parse(localStorage.getItem(key) || 'null'); } catch (err) { continue; }
+      if (!data || data.schema !== 'zai-meeting-state/1' || !data.meeting || !data.project) { continue; }
+      found.push({ key: key, data: data });
+    }
+  } catch (err) { /* хранилище недоступно (приватный режим, запрет данных сайта) — просто нет списка сохранений */ return found; }
+  return found.sort(function (a, b) { return (b.data.updated || 0) - (a.data.updated || 0); });
+}
+
+function stageLabel(id) {
+  const known = STAGES.filter(function (s) { return s.id === id; })[0];
+  return known ? known.label : String(id || '');
+}
+
+function fmtDay(ts) {
+  const d = new Date(ts || Date.now());
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ', ' + fmtTime(ts);
+}
+
+function resumeItem(key, cfg, data, baked) {
+  const meta = data
+    ? data.meeting.id + ' · ' + esc(MEETING_TYPES[data.meeting.type] || data.meeting.type) + ' · ' + esc(stageLabel(data.stage)) + ' · раундов: ' + data.round + ' · ' + esc(fmtDay(data.updated || data.started || Date.now()))
+    : 'Открыть в ожидании первого сообщения';
+  return '<div class="resume-item"><div class="resume-text"><b>' + (baked ? 'Из чата: ' : '') + esc(cfg.project.name) + '</b><small>' + meta + '</small></div>' +
+    '<button class="btn btn-primary" type="button" data-act="resume" data-key="' + esc(key) + '">Продолжить</button>' +
+    (baked ? '' : '<button class="icon-btn" type="button" data-act="drop-save" data-key="' + esc(key) + '" aria-label="Удалить сохранение" title="Удалить сохранение">' + icon('x') + '</button>') +
+    '</div>';
+}
+
+function renderResume() {
+  const box = $('resumeBox');
+  const bakedKey = launchConfig ? STORE_PREFIX + launchConfig.meeting.id + ':' + launchConfig.project.name : '';
+  let html = launchConfig ? resumeItem(bakedKey, launchConfig, null, true) : '';
+  savedMeetings().forEach(function (m) {
+    if (m.key === bakedKey) { return; }
+    html += resumeItem(m.key, { project: { name: m.data.project.name } }, m.data, false);
+  });
+  box.hidden = !html;
+  $('resumeItems').innerHTML = html || '';
+}
+
+function showLaunch() {
+  playing = false;
+  skipPlayback = true;
+  $('modals').innerHTML = '';
+  $('app').hidden = true;
+  $('launchView').hidden = false;
+  document.body.classList.remove('panel-open');
+  document.title = 'Совещание — запуск';
+  renderResume();
+}
+
+function isSeated(key) {
+  return state.participants.some(function (p) { return keyOf(p) === key && p.status !== 'absent' && p.status !== 'pending'; });
+}
+
+function seatedKeys() {
+  return state.participants.filter(function (p) { return p.status !== 'absent' && p.status !== 'pending'; }).map(keyOf);
+}
+
+function hallCount() {
+  return state.participants.filter(function (p) { return p.status === 'seated' || p.status === 'speaking'; }).length;
+}
+
+function pendingHr() {
+  return state.hr.filter(function (h) { return h.status === 'proposed'; });
+}
+
+function stageIndex(id) {
+  return STAGES.findIndex(function (s) { return s.id === id; });
+}
+
+/* ========== 3. Отрисовка ========== */
+function renderAll() {
+  renderTop();
+  renderHall();
+  renderStepper();
+  renderHint();
+  renderComposer();
+  renderQueue();
+  renderPanel();
+  renderMobnav();
+  renderBridgeBar();
+}
+
+/* Полоса очереди над полем ввода: ожидающие сообщения человека, которые уйдут следующим раундом. */
+function pendingQueue() {
+  return (state.queue || []).filter(function (m) { return m.status === 'pending' && m.from && m.from.slug === 'human'; });
+}
+
+/* Имя участника очереди: человек или роль зала. */
+function actorLabel(a) {
+  if (!a || !a.slug || a.slug === 'human') { return 'Вы'; }
+  return infoOf({ slug: a.slug, layer: a.layer }).title;
+}
+
+function renderQueue() {
+  const box = $('queueBox');
+  const chip = $('queueChip');
+  const pending = pendingQueue();
+  if (!state || !pending.length) {
+    if (box) { box.hidden = true; box.innerHTML = ''; }
+    if (chip) { chip.hidden = true; }
+    return;
+  }
+  if (chip) { chip.hidden = false; chip.textContent = 'Очередь: ' + pending.length; }
+  const items = pending.map(function (m) {
+    const to = m.to ? actorLabel(m.to) : 'Всем залу';
+    return '<div class="queue-item"><span class="queue-to">' + esc(m.id) + ' → ' + esc(to) + '</span><span class="queue-text">' + esc(m.text) + '</span>' +
+      '<button class="icon-btn" type="button" data-act="drop-queued" data-id="' + esc(m.id) + '" aria-label="Убрать из очереди">' + icon('x') + '</button></div>';
+  }).join('');
+  box.hidden = false;
+  box.innerHTML = '<div class="queue-head">' + icon('queue') + '<b>Очередь</b>' +
+    '<span>' + pending.length + ' ' + plural(pending.length, 'сообщение уйдёт', 'сообщения уйдут', 'сообщений уйдут') + ' следующим раундом — писать можно в любой момент</span></div>' + items;
+}
+
+function renderTop() {
+  $('projName').textContent = state.project.name;
+  document.title = 'Совещание · ' + state.project.name;
+  const chips = [
+    '<span class="chip">' + esc(state.meeting.id) + '</span>',
+    state.project.id ? '<span class="chip">' + esc(state.project.id) + '</span>' : '',
+    state.project.new ? '<span class="chip chip-warn">новый проект</span>' : '',
+    '<span class="chip">' + esc(state.meeting.type) + '</span>',
+    '<span class="chip">' + esc(PROFILES[state.project.profile] || state.project.profile) + '</span>'
+  ];
+  $('projMeta').innerHTML = chips.join('');
+  const mode = $('modeChip');
+  mode.textContent = state.mode === 'demo' ? 'Демо-сценарий' : (state.mode === 'online' ? 'Онлайн-мост' : 'Мост к ИИ');
+  mode.className = 'chip ' + (state.mode === 'demo' ? 'chip-warn' : 'chip-accent');
+}
+
+function memberHtml(p, pending) {
+  const info = infoOf(p);
+  const rs = state.roleStatus ? state.roleStatus[info.key] : null;
+  const dot = pending ? 'pending' : (p.status === 'absent' ? 'absent' : rs === 'thinking' ? 'thinking' : rs === 'replied' ? 'replied' : 'seated');
+  const ring = pending ? 'pending' : (info.layer === 1 ? 'l1' : 'l2');
+  const title = rs === 'thinking' ? ' title="формирует ответ"' : rs === 'replied' ? ' title="ответила в этом раунде"' : '';
+  return '<div class="member' + (info.key === newKey ? ' is-new' : '') + '" data-key="' + info.key + '">' +
+    '<span class="avatar avatar-sm ' + ring + '">' + esc(initials(info.title)) + '</span>' +
+    '<div class="m-body"><div class="m-name">' + esc(info.title) + '</div><div class="m-sub">' + esc(info.sub) + '</div></div>' +
+    '<span class="m-status"' + title + '><span class="status-dot ' + dot + '"></span></span></div>';
+}
+
+function renderHall() {
+  const seated = state.participants.filter(function (p) { return p.status !== 'pending' && p.status !== 'absent'; });
+  const l1 = seated.filter(function (p) { return p.layer === 1; });
+  const l2 = seated.filter(function (p) { return p.layer === 2; });
+  const pend = pendingHr();
+  let html = '';
+  if (l1.length) {
+    html += '<div class="hall-group"><div class="group-label"><span class="dot dot-l1"></span>Слой 1 · платформа</div>' + l1.map(function (p) { return memberHtml(p, false); }).join('') + '</div>';
+  }
+  if (l2.length) {
+    html += '<div class="hall-group"><div class="group-label"><span class="dot dot-l2"></span>Слой 2 · студия</div>' + l2.map(function (p) { return memberHtml(p, false); }).join('') + '</div>';
+  }
+  if (pend.length) {
+    html += '<div class="hall-group"><div class="group-label"><span class="dot dot-pending"></span>Кандидаты отдела кадров</div>' +
+      pend.map(function (h) { return memberHtml({ slug: h.role.slug, layer: h.role.layer, title: h.title }, true); }).join('') + '</div>';
+  }
+  $('hallGroups').innerHTML = html;
+  $('hallCount').textContent = hallCount() + ' в зале' + (pend.length ? ' · ' + pend.length + ' ждут решения' : '');
+  renderHrBox();
+}
+
+function gapZones() {
+  const zones = [];
+  state.tasks.forEach(function (t) {
+    if (t.status !== 'done' && !isSeated(keyOf(t.owner)) && zones.indexOf(t.zone) < 0) { zones.push(t.zone); }
+  });
+  return zones;
+}
+
+function renderHrBox() {
+  const connected = state.hr.filter(function (h) { return h.status === 'approved'; }).length;
+  const gaps = gapZones();
+  $('hrBox').innerHTML =
+    '<div class="hr-title">' + icon('users') + 'Отдел кадров</div>' +
+    '<div class="hr-stat"><span>Предложений ролей</span><b>' + state.hr.length + '</b></div>' +
+    '<div class="hr-stat"><span>Подключено в зале</span><b>' + connected + '</b></div>' +
+    '<div class="hr-stat"><span>Зоны без исполнителя</span><b>' + (gaps.length ? esc(gaps.join(', ')) : 'нет') + '</b></div>' +
+    '<div class="hr-actions">' +
+    '<button class="btn btn-sm" type="button" data-act="request-role">Запросить роль</button>' +
+    (pendingHr().length ? '<span class="chip chip-warn">' + pendingHr().length + ' ждут решения</span>' : '') +
+    '</div>';
+}
+
+function renderStepper() {
+  const cur = stageIndex(state.stage);
+  $('stepper').innerHTML = STAGES.map(function (s, i) {
+    const cls = i < cur ? 'done' : (i === cur ? 'current' : '');
+    const num = i < cur ? '✓' : String(i + 1);
+    return (i ? '<span class="step-link"></span>' : '') +
+      '<div class="step ' + cls + '"><span class="step-num">' + num + '</span><span class="step-label">' + esc(s.label) + '</span></div>';
+  }).join('');
+}
+
+function renderHint() {
+  $('hintLine').innerHTML = icon('info') + '<span>' + esc(state.hint || '') + '</span>';
+}
+
+function renderComposer() {
+  const sel = $('to');
+  const prev = sel.value;
+  const seated = state.participants.filter(function (p) { return p.status === 'seated' || p.status === 'speaking'; });
+  const opt = function (p) {
+    const info = infoOf(p);
+    return '<option value="' + info.key + '">' + esc(info.title) + '</option>';
+  };
+  const l1 = seated.filter(function (p) { return p.layer === 1; });
+  const l2 = seated.filter(function (p) { return p.layer === 2; });
+  sel.innerHTML = '<option value="all">Всем залу</option>' +
+    (l1.length ? '<optgroup label="Слой 1 · платформа">' + l1.map(opt).join('') + '</optgroup>' : '') +
+    (l2.length ? '<optgroup label="Слой 2 · студия">' + l2.map(opt).join('') + '</optgroup>' : '');
+  sel.value = Array.prototype.some.call(sel.options, function (o) { return o.value === prev; }) ? prev : 'all';
+
+  const closed = state.stage === 'closed';
+  $('msg').placeholder = state.stage === 'awaiting_first_message' ? 'Напишите первое сообщение залу…' : 'Напишите залу…';
+  /* Поле ввода активно всегда, кроме закрытого совещания: во время ответа ролей сообщение встаёт в очередь. */
+  $('msg').disabled = closed;
+  $('send').disabled = closed;
+  $('enqueue').disabled = closed;
+  document.querySelector('.composer .btn-primary span').textContent = closed ? 'Закрыто' : 'Отправить';
+
+  const quick = [];
+  if (playing) { quick.push(['skip', 'Показать сразу']); }
+  if (state.awaiting === 'approve_agenda' && !playing) { quick.push(['approve-agenda', 'Утвердить повестку']); }
+  if (state.agenda.status === 'approved' && !closed && !playing) {
+    quick.push(['say:Как прогресс по задачам на доске?', 'Как прогресс по задачам?']);
+    quick.push(['say:Подготовьте отчёты по своим зонам.', 'Запросить отчёты']);
+    quick.push(['close', 'Закрыть совещание']);
+  }
+  $('quick').innerHTML = quick.map(function (q) {
+    return '<button class="quick-chip" type="button" data-act="' + esc(q[0]) + '">' + esc(q[1]) + '</button>';
+  }).join('');
+  $('composerNote').textContent = closed
+    ? 'Совещание закрыто. Экспорт протокола — в меню.'
+    : (playing || state.pending
+      ? 'Роли отвечают — писать можно не дожидаясь: сообщение встанет в очередь и уйдёт следующим раундом. Кнопка «＋» кладёт в очередь и в тишине.'
+      : (state.mode === 'demo'
+        ? 'Демо: отвечает встроенный сценарий, а не модель. Enter — отправить, Shift+Enter — новая строка, «＋» — в очередь.'
+        : (state.mode === 'online'
+          ? 'Онлайн-мост: сообщение уходит ролям ИИ сразу — ответ появится в этом окне сам. Enter — отправить, Shift+Enter — новая строка, «＋» — в очередь без раунда.'
+          : 'Enter — отправить, Shift+Enter — новая строка, «＋» — в очередь без раунда. Пакет передаётся в чат ИИ через буфер обмена.')));
+}
+
+function tabButton(id, label, count, dot) {
+  return '<button class="tab' + (activeTab === id ? ' active' : '') + '" type="button" role="tab" data-tab="' + id + '">' + label +
+    (count != null ? '<span class="count">' + count + '</span>' : '') +
+    (dot ? '<span class="count" title="Требуется действие" style="background:var(--warn-soft);color:var(--warn)">!</span>' : '') +
+    '</button>';
+}
+
+function renderPanel() {
+  const needsAction = pendingHr().length > 0 || state.decisions.some(function (d) { return d.status === 'proposed'; });
+  const pendingCount = pendingQueue().length;
+  $('tabs').innerHTML =
+    tabButton('agenda', 'Повестка', state.agenda.items.length, state.awaiting === 'approve_agenda') +
+    tabButton('decisions', 'Решения', state.decisions.length, state.decisions.some(function (d) { return d.status === 'proposed'; })) +
+    tabButton('board', 'Доска', state.tasks.length, false) +
+    tabButton('queue', 'Очередь', state.queue.length, pendingCount > 0) +
+    tabButton('bridge', 'Мост', null, state.mode === 'bridge' && !!state.pending);
+  const body = $('panelBody');
+  body.classList.toggle('full', activeTab === 'board');
+  if (activeTab === 'agenda') { body.innerHTML = agendaHtml(); }
+  if (activeTab === 'decisions') { body.innerHTML = decisionsHtml(); }
+  if (activeTab === 'board') { body.innerHTML = boardHtml(); }
+  if (activeTab === 'queue') { body.innerHTML = queueHtml(); }
+  if (activeTab === 'bridge') { body.innerHTML = bridgeHtml(); }
+  if (activeTab === 'bridge') { $('respText').value = state.respDraft || ''; }
+}
+
+/* Панель «Очередь»: полная история сообщений человека и ролей со статусами параллельной работы. */
+function queueHtml() {
+  const q = state.queue || [];
+  const names = { pending: 'ожидает', routed: 'передано', done: 'закрыто' };
+  if (!q.length) {
+    return '<p class="muted">Очередь пуста. Сообщения, отправленные во время ответа ролей, и сообщения самих ролей появятся здесь со статусами: ожидает → передано → закрыто.</p>';
+  }
+  const items = q.slice().reverse().map(function (m) {
+    const from = actorLabel(m.from);
+    const to = m.to ? actorLabel(m.to) : 'всем залу';
+    const cls = m.status === 'pending' ? 'chip-warn' : m.status === 'routed' ? 'chip-accent' : 'chip-ok';
+    return '<div class="q-row"><span class="chip chip-plain">' + esc(m.id) + '</span>' +
+      '<span class="chip ' + cls + '">' + names[m.status || 'pending'] + '</span>' +
+      '<div><div class="q-line">' + esc(from) + ' → ' + esc(to) + '</div><div class="q-text">' + esc(m.text) + '</div></div></div>';
+  }).join('');
+  const busy = Object.keys(state.roleStatus || {}).filter(function (k) { return state.roleStatus[k] !== 'idle'; });
+  const busyLine = busy.length
+    ? '<p class="muted" style="margin-top:10px">Сейчас формируют ответ: ' + busy.map(function (k) { return esc(infoOf(roleRef(k)).title); }).join(', ') + '</p>'
+    : '';
+  return items + busyLine;
+}
+
+function agendaHtml() {
+  const items = state.agenda.items;
+  if (!items.length) {
+    return '<p class="muted">Повестку предложит продюсер после вашего первого сообщения: пункты и ответственные роли придут пакетом событий.</p>';
+  }
+  const editing = state.agenda.status === 'proposed';
+  let html = editing ? '<p class="muted" style="margin-bottom:10px">Проверьте пункты и ответственных. Роли не из зала помечены — такие пункты будут перенесены.</p>' : '';
+  html += items.map(function (it) {
+    const missing = it.roles.filter(function (r) { return !isSeated(keyOf(r)); });
+    const warn = missing.length
+      ? '<div class="quorum-warn">' + icon('alert') + ' Нет в зале: ' + esc(missing.map(function (r) { return infoOf(r).title; }).join(', ')) + ' — пункт будет перенесён.</div>'
+      : '';
+    const st = it.status === 'closed' ? '<span class="chip chip-ok">закрыт</span>' : (it.status === 'deferred' ? '<span class="chip chip-warn">перенесён</span>' : '');
+    const restore = it.status === 'deferred' && !missing.length && state.stage !== 'closed'
+      ? '<div class="quorum-warn"><button class="btn btn-sm" type="button" data-act="restore-item" data-n="' + it.n + '">Вернуть в повестку</button></div>'
+      : '';
+    if (editing) {
+      const picks = state.participants.filter(function (p) { return p.status !== 'pending' && p.status !== 'absent'; }).map(function (p) {
+        const on = it.roles.some(function (r) { return keyOf(r) === keyOf(p); });
+        return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="toggle-role" data-n="' + it.n + '" data-key="' + keyOf(p) + '">' + esc(infoOf(p).title) + '</button>';
+      }).join('');
+      return '<div class="agenda-item">' +
+        '<div class="agenda-top"><span class="agenda-n">' + it.n + '</span><input type="text" data-edit="text" data-n="' + it.n + '" value="' + esc(it.text) + '" aria-label="Текст пункта ' + it.n + '"></div>' +
+        warn + '<div class="agenda-edit"><div class="role-pick">' + picks + '</div>' +
+        '<div><button class="btn btn-sm" type="button" data-act="del-item" data-n="' + it.n + '">Удалить пункт</button></div></div></div>';
+    }
+    return '<div class="agenda-item ' + it.status + '"><div class="agenda-top"><span class="agenda-n">' + it.n + '</span><div class="agenda-text">' + esc(it.text) + '</div>' + st + '</div>' +
+      '<div class="agenda-roles">' + it.roles.map(function (r) {
+        const info = infoOf(r);
+        return '<span class="chip ' + (info.layer === 1 ? 'chip-l1' : 'chip-l2') + '">' + esc(info.title) + '</span>';
+      }).join('') + '</div>' + warn + restore + '</div>';
+  }).join('');
+  if (editing && state.stage !== 'closed') {
+    html += '<div class="panel-actions">' +
+      '<select id="tplSel" aria-label="Шаблон повестки"><option value="">Подставить шаблон…</option>' +
+      Object.keys(AGENDA_TEMPLATES).map(function (t) { return '<option value="' + t + '">' + esc(MEETING_TYPES[t]) + '</option>'; }).join('') +
+      '</select>' +
+      '<button class="btn" type="button" data-act="add-item">Добавить пункт</button>' +
+      '<button class="btn btn-primary" type="button" data-act="approve-agenda">Утвердить повестку</button></div>';
+  }
+  return html;
+}
+
+function decisionsHtml() {
+  if (!state.decisions.length) { return '<p class="muted">Решений пока нет. Продюсер фиксирует решения по ходу обсуждения: у каждого — владелец и срок.</p>'; }
+  return state.decisions.map(function (d) {
+    const chip = d.status === 'vetoed' ? '<span class="chip chip-bad">вето человека</span>' : (d.status === 'proposed' ? '<span class="chip chip-warn">ждёт утверждения</span>' : '<span class="chip chip-ok">принято</span>');
+    const owner = infoOf(d.owner);
+    let actions = '';
+    if (state.stage !== 'closed') {
+      if (d.status === 'proposed') { actions += '<button class="btn btn-sm btn-primary" type="button" data-act="approve-decision" data-id="' + esc(d.id) + '">Утвердить</button>'; }
+      if (d.status !== 'vetoed') { actions += '<button class="btn btn-sm btn-danger" type="button" data-act="veto-decision" data-id="' + esc(d.id) + '">Вето</button>'; }
+    }
+    return '<div class="dec-row"><span class="id">' + esc(d.id) + '</span><div style="min-width:0;flex:1"><div>' + esc(d.text) + '</div>' +
+      '<div class="card-foot">' + avatarHtml(owner.key) + '<span>Владелец: ' + esc(owner.title) + '</span>' + (d.due ? '<span>· до ' + esc(d.due) + '</span>' : '') + chip + '</div>' +
+      (actions ? '<div class="card-actions">' + actions + '</div>' : '') + '</div></div>';
+  }).join('');
+}
+
+function taskCardHtml(t) {
+  const owner = infoOf(t.owner);
+  const missing = !isSeated(owner.key);
+  const cls = t.status === 'blocked' ? 'blocked' : (t.status === 'done' ? 'done' : '');
+  const bar = t.status === 'done' ? '' :
+    '<div class="task-meta" style="margin-top:4px"><div class="bar"><i class="' + (t.status === 'blocked' ? 'blocked' : (t.status === 'review' ? 'review' : '')) + '" style="width:' + (t.progress || 0) + '%"></i></div><span>' + (t.progress || 0) + '%</span></div>';
+  return '<div class="task-card ' + cls + '"><div class="task-id">' + esc(t.id) + '</div><div class="task-title">' + esc(t.title) + '</div>' +
+    '<div class="task-meta">' + avatarHtml(owner.key) + '<span>' + esc(owner.title) + '</span><span class="chip">' + esc(t.zone) + '</span></div>' + bar +
+    (missing ? '<div class="task-warn">' + icon('alert') + ' исполнителя нет в зале — нужен ответ отдела кадров</div>' : '') + '</div>';
+}
+
+function boardHtml() {
+  if (!state.tasks.length) { return '<p class="muted" style="padding:14px">Задач пока нет. Решения совещания превращаются в задачи T-XXXX-NNN — они появляются здесь и двигаются по доске по отчётам исполнителей.</p>'; }
+  const by = function (st) { return state.tasks.filter(function (t) { return st.indexOf(t.status) >= 0; }); };
+  const done = by(['done']).length;
+  const total = state.tasks.length;
+  const wip = {};
+  state.tasks.forEach(function (t) { if (t.status === 'in_progress' || t.status === 'review') { wip[keyOf(t.owner)] = (wip[keyOf(t.owner)] || 0) + 1; } });
+  const overload = Object.keys(wip).filter(function (k) { return wip[k] > 2; });
+  return '<div style="padding:14px 14px 0"><div class="board-summary">' +
+    '<span class="chip">Всего ' + total + '</span><span class="chip chip-info">В работе ' + by(['in_progress', 'review']).length + '</span>' +
+    '<span class="chip chip-ok">Готово ' + done + '</span><span class="chip chip-accent">Прогресс ' + Math.round(done * 100 / total) + '%</span></div>' +
+    (overload.length ? '<div class="wip-warn">' + icon('alert') + ' Больше 2 активных задач: ' + esc(overload.map(function (k) { return infoOf(roleRef(k)).title; }).join(', ')) + '</div>' : '') +
+    '</div>' +
+    '<div style="padding:0 14px 14px;overflow-x:auto"><div class="board" style="min-width:520px">' +
+    '<div class="col"><div class="col-title"><span>К выполнению</span><span>' + by(['todo']).length + '</span></div>' + by(['todo']).map(taskCardHtml).join('') + '</div>' +
+    '<div class="col"><div class="col-title"><span>В работе</span><span>' + by(['in_progress', 'blocked']).length + '</span></div>' + by(['in_progress', 'blocked']).map(taskCardHtml).join('') + '</div>' +
+    '<div class="col"><div class="col-title"><span>На проверке</span><span>' + by(['review']).length + '</span></div>' + by(['review']).map(taskCardHtml).join('') + '</div>' +
+    '<div class="col"><div class="col-title"><span>Готово</span><span>' + done + '</span></div>' + by(['done']).map(taskCardHtml).join('') + '</div>' +
+    '</div></div>';
+}
+
+function bridgeHtml() {
+  const pending = state.pending;
+  const out = pending
+    ? '<div class="bridge-box"><h4>Пакет раунда ' + pending.round + '<button class="btn btn-sm btn-primary" type="button" data-act="copy-request">' + icon('copy') + 'Копировать пакет</button></h4>' +
+      '<pre id="reqPre"></pre></div>'
+    : '<div class="bridge-box"><h4>Исходящий пакет</h4><p class="muted">Пакет появится после вашего действия: сообщение, утверждение повестки или решение по кадрам.</p></div>';
+  return '<ol style="list-style:none;padding:0;margin:0 0 6px">' +
+    '<div class="bridge-step"><b>1</b><div>Действие в интерфейсе собирает пакет раунда — скопируйте его. Сообщения во время ожидания копятся в очереди и уйдут следующим раундом.</div></div>' +
+    '<div class="bridge-step"><b>2</b><div>Вставьте пакет в чат ИИ: роли ответят репликами, решениями и задачами.</div></div>' +
+    '<div class="bridge-step"><b>3</b><div>Скопируйте ответный пакет ИИ и вставьте его сюда.</div></div></ol>' +
+    '<div class="seg" role="group" aria-label="Режим ответов">' +
+    '<button type="button" class="' + (state.mode === 'bridge' ? 'on' : '') + '" data-act="set-mode" data-mode="bridge">Мост к ИИ</button>' +
+    '<button type="button" class="' + (state.mode === 'demo' ? 'on' : '') + '" data-act="set-mode" data-mode="demo">Демо-сценарий</button></div>' +
+    out +
+    '<div class="bridge-box"><h4>Ответный пакет</h4>' +
+    '<textarea id="respText" placeholder="Вставьте сюда пакет ответа ИИ (JSON)…" aria-label="Пакет ответа ИИ"></textarea>' +
+    '<div class="card-actions"><button class="btn btn-primary" type="button" data-act="apply-response">' + icon('play') + 'Применить ответ</button>' +
+    '<button class="btn" type="button" data-act="paste-response">Вставить из буфера</button></div></div>';
+}
+
+function renderMobnav() {
+  const view = document.body.dataset.view;
+  $('mobnav').innerHTML =
+    '<button type="button" class="' + (view === 'stage' ? 'on' : '') + '" data-view="stage">' + icon('chat') + 'Обсуждение</button>' +
+    '<button type="button" class="' + (view === 'hall' ? 'on' : '') + '" data-view="hall">' + icon('users') + 'Зал</button>' +
+    '<button type="button" data-view="panel">' + icon('panel') + 'Панель</button>';
+}
+
+function renderBridgeBar() {
+  const bar = $('bridgeBar');
+  if (state.mode === 'online' && state.pending) {
+    bar.hidden = false;
+    bar.innerHTML = icon('link') +
+      '<div class="grow">Раунд <b>' + state.pending.round + '</b> у ролям ИИ — ответ появится в этом окне сам.</div>' +
+      '<button class="btn btn-sm" type="button" data-act="net-retry">Повторить отправку</button>';
+    return;
+  }
+  if (state.mode !== 'bridge' || !state.pending) { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.innerHTML = icon('link') +
+    '<div class="grow">Пакет раунда <b>' + state.pending.round + '</b> готов. Передайте его в чат ИИ, а ответный пакет вставьте в интерфейс.</div>' +
+    '<button class="btn btn-sm btn-primary" type="button" data-act="copy-request">' + icon('copy') + 'Скопировать пакет</button>' +
+    '<button class="btn btn-sm" type="button" data-act="goto-bridge">К мосту</button>';
+}
+
+function setSpeaking(key) {
+  document.querySelectorAll('.member.is-speaking').forEach(function (m) { m.classList.remove('is-speaking'); });
+  if (key) {
+    const node = document.querySelector('.member[data-key="' + key + '"]');
+    if (node) { node.classList.add('is-speaking'); node.scrollIntoView({ block: 'nearest' }); }
+  }
+}
+
+/* --- Узлы хода совещания --- */
+function lightHtml(text, forced) {
+  const value = String(text || '');
+  const low = value.toLowerCase();
+  const cls = forced || (low.indexOf('green') === 0 || low.indexOf('зел') === 0 ? 'green' : (low.indexOf('red') === 0 || low.indexOf('крас') === 0 ? 'red' : 'yellow'));
+  return '<span class="light ' + cls + '">' + esc(value || '—') + '</span>';
+}
+
+function wrapMsg(item, role, body) {
+  return '<div class="ev msg">' + avatarHtml(keyOf(role)) + '<div class="msg-body"><div class="msg-head">' +
+    '<span class="msg-who">' + esc(infoOf(role).title) + '</span>' + headTags(item, role) + '</div>' + body + '</div></div>';
+}
+
+function headTags(item, role) {
+  const info = infoOf(role);
+  return '<span class="chip ' + (info.layer === 1 ? 'chip-l1' : 'chip-l2') + '">Слой ' + info.layer + '</span>' +
+    '<span class="msg-sub">' + esc(info.sub) + '</span><span class="msg-time">' + fmtTime(item.ts) + ' · раунд ' + item.round + '</span>';
+}
+
+function replyBody(item) {
+  const b = item.blocks || {};
+  let html = item.text ? '<div class="msg-text">' + esc(item.text) + '</div>' : '';
+  if (b.status || b.fact || b.task || b.request) {
+    html += '<div class="blocks" style="' + (item.text ? 'margin-top:6px;border-radius:14px' : '') + '">' +
+      '<div class="b-label">Статус</div><div>' + lightHtml(b.status, item.status_light) + '</div>' +
+      '<div class="b-label">Факт</div><div>' + esc(b.fact || '—') + '</div>' +
+      '<div class="b-label">Задача</div><div>' + esc(b.task || '—') + '</div>' +
+      '<div class="b-label">Запрос</div><div>' + esc(b.request || 'нет') + '</div></div>';
+  }
+  const length = (b.fact || '') + (b.task || '') + (b.request || '') + (item.text || '');
+  if (length.length > REPLY_BUDGET_CHARS) {
+    html += '<div class="msg-time" style="margin-top:4px;color:var(--warn)">Превышен бюджет реплики (≤150 токенов)</div>';
+  }
+  return html;
+}
+
+function logNode(item) {
+  const ts = fmtTime(item.ts);
+  if (item.kind === 'system') { return el('<div class="ev ev-system"><span>' + esc(item.text) + '</span></div>'); }
+  if (item.kind === 'note') { return el('<div class="ev ev-system"><span style="color:var(--warn)">' + esc(item.text) + '</span></div>'); }
+  if (item.kind === 'stage') {
+    const s = STAGES[stageIndex(item.stage)];
+    return el('<div class="ev ev-stage">' + icon('play') + 'Этап: ' + esc(s ? s.label : item.stage) + '</div>');
+  }
+  if (item.kind === 'human') {
+    const to = item.to && item.to !== 'all' ? ' → ' + esc(infoOf(roleRef(item.to)).title) : '';
+    const q = item.queued ? ' <span class="chip chip-warn">из очереди</span>' : '';
+    return el('<div class="ev ev-human"><div style="min-width:0"><div class="human-meta">Вы' + to + ' · ' + ts + q + '</div><div class="human-bubble">' + esc(item.text) + '</div></div></div>');
+  }
+  if (item.kind === 'human_action') {
+    return el('<div class="ev ev-system"><span>' + esc(item.text) + '</span></div>');
+  }
+  if (item.kind === 'role_reply') { return el(wrapMsg(item, item.role, replyBody(item))); }
+  if (item.kind === 'report') {
+    const row = function (label, value) { return '<div class="b-label">' + label + '</div><div>' + esc(value || '—') + '</div>'; };
+    return el(wrapMsg(item, item.role, '<div class="blocks">' + row('Сделано', item.done) + row('Далее', item.next) + row('Блокеры', item.blockers) + '</div>'));
+  }
+  if (item.kind === 'agenda') {
+    return el('<div class="ev ev-system"><span>' + esc(item.text) + '</span></div>');
+  }
+  if (item.kind === 'decision') {
+    const owner = infoOf(item.owner);
+    const live = state.decisions.find(function (d) { return d.id === item.id; }) || item;
+    const status = live.status || item.status;
+    const chip = status === 'vetoed' ? '<span class="chip chip-bad">вето человека</span>' : (status === 'proposed' ? '<span class="chip chip-warn">ждёт утверждения</span>' : '<span class="chip chip-ok">принято</span>');
+    let actions = '';
+    if (state.stage !== 'closed') {
+      if (status === 'proposed') { actions += '<button class="btn btn-sm btn-primary" type="button" data-act="approve-decision" data-id="' + esc(item.id) + '">Утвердить</button>'; }
+      if (status !== 'vetoed') { actions += '<button class="btn btn-sm btn-danger" type="button" data-act="veto-decision" data-id="' + esc(item.id) + '">Вето</button>'; }
+    }
+    return el('<div class="ev card decision ' + (status === 'vetoed' ? 'vetoed' : '') + '">' +
+      '<div class="card-title">' + icon('gavel') + 'Решение ' + esc(item.id) + ' ' + chip + '</div>' +
+      '<div class="card-text">' + esc(item.text) + '</div>' +
+      '<div class="card-foot">' + avatarHtml(owner.key, 'avatar-sm') + '<span>Владелец: ' + esc(owner.title) + '</span>' + (item.due ? '<span>· срок ' + esc(item.due) + '</span>' : '') + '</div>' +
+      (actions ? '<div class="card-actions">' + actions + '</div>' : '') + '</div>');
+  }
+  if (item.kind === 'task') {
+    const t = item.task;
+    return el('<div class="ev card task"><div class="card-title">' + icon('list') + 'Новая задача ' + esc(t.id) + '</div>' +
+      '<div class="card-text">' + esc(t.title) + '</div>' +
+      '<div class="card-foot">' + avatarHtml(keyOf(t.owner), 'avatar-sm') + '<span>Исполнитель: ' + esc(infoOf(t.owner).title) + '</span><span class="chip">' + esc(t.zone) + '</span></div>' +
+      '<div class="card-foot" style="margin-top:4px">Приёмка: ' + esc(t.acceptance) + '</div>' +
+      (!isSeated(keyOf(t.owner)) ? '<div class="task-warn">' + icon('alert') + ' исполнителя нет в зале — нужен ответ отдела кадров</div>' : '') + '</div>');
+  }
+  if (item.kind === 'task_update') {
+    const t = item.task;
+    const names = { todo: 'к выполнению', in_progress: 'в работе', review: 'на проверке', done: 'готово', blocked: 'заблокирована' };
+    return el('<div class="ev msg">' + icon('refresh') +
+      '<div class="msg-body"><div class="task-line"><span class="id">' + esc(t.id) + '</span><span>→ ' + esc(names[t.status] || t.status) + '</span>' +
+      '<div class="bar"><i class="' + (t.status === 'blocked' ? 'blocked' : (t.status === 'review' ? 'review' : '')) + '" style="width:' + (t.progress || 0) + '%"></i></div><span>' + (t.progress || 0) + '%</span></div>' +
+      (item.note ? '<div class="msg-sub" style="margin-top:4px;white-space:normal">' + esc(item.note) + '</div>' : '') + '</div></div>');
+  }
+  if (item.kind === 'hr_proposal') {
+    const h = item.hr;
+    const live = state.hr.find(function (x) { return x.id === h.id; });
+    const open = (!live || live.status === 'proposed') && state.stage !== 'closed';
+    return el('<div class="ev card hr' + (open ? '' : ' declined') + '"><div class="card-title">' + icon('users') + 'Отдел кадров · ' + esc(h.id) + '</div>' +
+      '<div class="card-text">Предложение подключить роль <b>' + esc(h.title) + '</b> — зона <b>' + esc(h.zone) + '</b></div>' +
+      '<div class="card-foot">Причина: ' + esc(h.reason) + ' <span class="chip">' + esc(h.source === 'gap' ? 'кадровый разрыв' : (h.source === 'new_task' ? 'новая задача' : 'спор')) + '</span>' +
+      (!open ? '<span class="chip chip-ok">решение принято</span>' : '') + '</div>' +
+      (open ? '<div class="card-actions"><button class="btn btn-sm btn-primary" type="button" data-act="approve-hr" data-ref="' + esc(h.id) + '">Подключить</button>' +
+      '<button class="btn btn-sm" type="button" data-act="decline-hr" data-ref="' + esc(h.id) + '">Отклонить</button></div>' : '') + '</div>');
+  }
+  if (item.kind === 'hr_result') {
+    const ok = item.hr_decision === 'approved';
+    return el('<div class="ev card hr ' + (ok ? '' : 'declined') + '"><div class="card-title">' + icon('users') + (ok ? 'Роль подключена' : 'Запрос отклонён') + ' · ' + esc(item.id) + '</div>' +
+      '<div class="card-foot">' + avatarHtml(keyOf(item.role), 'avatar-sm') + '<span><b>' + esc(infoOf(item.role).title) + '</b> — ' + esc(infoOf(item.role).sub) + '</span></div>' +
+      (ok ? '<div class="card-foot">Академия ролей: экзамен на ' + esc(item.academy_score) + ' баллов, статус graduated, роль назначена в проект</div>' : '') + '</div>');
+  }
+  if (item.kind === 'dispute') {
+    const res = { consensus: 'Консенсус сторон', producer: 'Решил продюсер — на основании фактов сторон', escalated: 'Эскалация человеку: бюджет, сроки или безопасность' };
+    return el('<div class="ev card dispute"><div class="card-title">' + icon('alert') + 'Спор ролей</div>' +
+      '<div class="card-text"><b>' + esc(item.question) + '</b></div>' +
+      item.positions.map(function (pos) {
+        return '<div class="position"><b>' + esc(infoOf(pos.role).title) + ':</b> <span>факт — ' + esc(pos.fact) + '; предложение — ' + esc(pos.proposal) + '</span></div>';
+      }).join('') +
+      '<div class="card-foot"><span class="chip chip-warn">' + esc(res[item.resolution] || item.resolution) + '</span></div></div>');
+  }
+  return el('<div class="ev ev-system"><span>Неизвестное событие</span></div>');
+}
+
+function rebuildTranscript() {
+  const box = $('transcript');
+  box.innerHTML = '';
+  if (!state.log.length && state.stage === 'awaiting_first_message') {
+    box.appendChild(emptyNode());
+    return;
+  }
+  state.log.forEach(function (item) { box.appendChild(logNode(item)); });
+}
+
+function emptyNode() {
+  const seated = hallCount();
+  return el('<div class="empty"><div class="ring pulse">' + icon('chat') + '</div>' +
+    '<h2>Совещание открыто — ждём вашего первого сообщения</h2>' +
+    '<p>В зале ' + seated + ' ' + plural(seated, 'роль', 'роли', 'ролей') + '. До вашего сообщения никто не говорит: на первое сообщение продюсер соберёт повестку, роли ответят репликами.</p>' +
+    '<div class="suggests">' +
+    '<button class="suggest" type="button" data-say="Представьте видение проекта: что делаем, для кого и как измерим успех.">Видение и критерии успеха</button>' +
+    '<button class="suggest" type="button" data-say="Предложите архитектуру и стек, объясните выбор.">Архитектура и стек</button>' +
+    '<button class="suggest" type="button" data-say="Какие риски вы видите и какие роли понадобятся для реализации?">Риски и роли</button>' +
+    '</div></div>');
+}
+
+function plural(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) { return one; }
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) { return few; }
+  return many;
+}
+
+/* ========== 4. События ответного пакета ========== */
+/* Обязательные поля событий — те же, что в .ai/contracts/meeting-packet.schema.json. */
+const REQUIRED = {
+  system: ['text'],
+  project: ['project'],
+  role_reply: ['role', 'text'],
+  dispute: ['question', 'positions', 'resolution'],
+  agenda_proposal: ['items'],
+  agenda_update: ['n', 'item_status'],
+  decision: ['id', 'text', 'owner', 'decision_status'],
+  task: ['id', 'title', 'owner', 'zone', 'acceptance'],
+  task_update: ['id', 'task_status'],
+  report: ['role', 'done', 'next', 'blockers'],
+  hr_proposal: ['id', 'role', 'reason', 'source'],
+  hr_result: ['id', 'hr_decision', 'role'],
+  stage: ['stage'],
+  queue: ['queue', 'role_status']
+};
+const STATUS_NAMES = { todo: 'к выполнению', in_progress: 'в работе', review: 'на проверке', done: 'готово', blocked: 'заблокирована' };
+const ITEM_STATUS_NAMES = { open: 'открыт', closed: 'закрыт', deferred: 'перенесён' };
+let skipPlayback = false;
+let newKey = null;
+
+function normalizeRole(value) {
+  /* Допускает слаг строкой или объект {slug, layer}; неоднозначный слаг (qa-engineer, release-manager) — слой 2. */
+  let slug = null;
+  let layer = null;
+  if (typeof value === 'string') { slug = value; }
+  else if (value && typeof value === 'object') { slug = value.slug; layer = Number(value.layer); }
+  if (!slug || typeof slug !== 'string') { return null; }
+  if (layer !== 1 && layer !== 2) { layer = L1[slug] && !L2[slug] ? 1 : 2; }
+  return { slug: slug, layer: layer };
+}
+
+function pushLog(item) {
+  item.ts = item.ts || Date.now();
+  if (item.round == null) { item.round = state.round; }
+  state.log.push(item);
+  const box = $('transcript');
+  const emptyBox = box.querySelector('.empty');
+  if (emptyBox) { emptyBox.remove(); }
+  box.appendChild(logNode(item));
+  scrollTranscript();
+}
+
+function scrollTranscript(force) {
+  const box = $('transcript');
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
+  if (near || force) { box.scrollTop = box.scrollHeight; }
+}
+
+function setAwaiting(value) {
+  state.awaiting = value;
+}
+
+function applyProject(project) {
+  if (!project || typeof project !== 'object') { return; }
+  if (project.id) { state.project.id = project.id; }
+  if (project.name) { state.project.name = String(project.name); }
+  if (typeof project.new === 'boolean') { state.project.new = project.new; }
+  if (project.profile) { state.project.profile = project.profile; }
+  if (project.lifecycle_stage) { state.project.lifecycle_stage = project.lifecycle_stage; }
+  pushLog({ kind: 'system', text: 'Проект: ' + state.project.name + (state.project.id ? ' (' + state.project.id + ')' : '') + ', профиль ' + state.project.profile + ', стадия ' + state.project.lifecycle_stage });
+}
+
+function applyEvent(ev) {
+  const type = ev && ev.type;
+  const need = REQUIRED[type];
+  if (!need) {
+    pushLog({ kind: 'note', text: 'Событие пропущено: неизвестный тип «' + String(type) + '»' });
+    return;
+  }
+  const missing = need.filter(function (f) { return ev[f] == null || ev[f] === ''; });
+  if (missing.length) {
+    pushLog({ kind: 'note', text: 'Событие «' + type + '» пропущено: нет полей ' + missing.join(', ') });
+    return;
+  }
+  if (type === 'system') {
+    pushLog({ kind: 'system', text: String(ev.text) });
+  } else if (type === 'project') {
+    applyProject(ev.project);
+  } else if (type === 'role_reply') {
+    const role = normalizeRole(ev.role);
+    const b = ev.blocks || {};
+    const text = String(ev.text || '');
+    pushLog({ kind: 'role_reply', role: role, text: text, blocks: b.status || b.fact || b.task || b.request ? b : null, status_light: ev.status_light || null });
+    state.transcript.push({ actor: keyOf(role), text: text || [b.status, b.fact, b.task, b.request].filter(Boolean).join(' · ') });
+  } else if (type === 'report') {
+    const role = normalizeRole(ev.role);
+    pushLog({ kind: 'report', role: role, done: String(ev.done), next: String(ev.next), blockers: String(ev.blockers) });
+    state.transcript.push({ actor: keyOf(role), text: 'отчёт: сделано: ' + ev.done + '; далее: ' + ev.next + '; блокеры: ' + ev.blockers });
+  } else if (type === 'agenda_proposal') {
+    state.agenda = {
+      status: 'proposed',
+      items: (ev.items || []).map(function (it, i) {
+        return {
+          n: it.n || i + 1,
+          text: String(it.text || ''),
+          roles: (it.roles || []).map(normalizeRole).filter(Boolean),
+          status: it.status || 'open'
+        };
+      })
+    };
+    setAwaiting('approve_agenda');
+    pushLog({ kind: 'agenda', text: 'Продюсер предложил повестку: ' + state.agenda.items.length + ' ' + plural(state.agenda.items.length, 'пункт', 'пункта', 'пунктов') + '. Проверьте на панели «Повестка» и утвердите.' });
+  } else if (type === 'agenda_update') {
+    const item = state.agenda.items.find(function (it) { return it.n === Number(ev.n); });
+    if (item) {
+      item.status = ev.item_status;
+      pushLog({ kind: 'system', text: 'Пункт ' + item.n + ' — ' + (ITEM_STATUS_NAMES[item.status] || item.status) });
+    }
+  } else if (type === 'decision') {
+    const decision = {
+      id: String(ev.id), text: String(ev.text), owner: normalizeRole(ev.owner),
+      due: ev.due || null, status: ev.decision_status
+    };
+    const existing = state.decisions.find(function (d) { return d.id === decision.id; });
+    if (existing) { Object.assign(existing, decision); } else { state.decisions.push(decision); }
+    if (decision.status === 'proposed') { setAwaiting('approve_decision'); }
+    pushLog({ kind: 'decision', id: decision.id, text: decision.text, owner: decision.owner, due: decision.due, status: decision.status });
+  } else if (type === 'task') {
+    const task = {
+      id: String(ev.id), title: String(ev.title), owner: normalizeRole(ev.owner), zone: String(ev.zone),
+      acceptance: String(ev.acceptance), status: ev.task_status || 'todo', progress: ev.progress || 0
+    };
+    const found = state.tasks.find(function (t) { return t.id === task.id; });
+    if (found) { Object.assign(found, task); } else { state.tasks.push(task); }
+    pushLog({ kind: 'task', task: task });
+  } else if (type === 'task_update') {
+    const task = state.tasks.find(function (t) { return t.id === String(ev.id); });
+    if (task) {
+      if (ev.task_status) { task.status = ev.task_status; }
+      if (typeof ev.progress === 'number') { task.progress = ev.progress; }
+      if (task.status === 'done') { task.progress = 100; }
+      pushLog({ kind: 'task_update', task: task, note: ev.note ? String(ev.note) : '' });
+    } else {
+      pushLog({ kind: 'note', text: 'Обновление неизвестной задачи ' + String(ev.id) });
+    }
+  } else if (type === 'hr_proposal') {
+    const role = normalizeRole(ev.role);
+    const title = ev.title ? String(ev.title) : infoOf(role).title;
+    const hr = { id: String(ev.id), role: role, title: title, zone: String(ev.zone || (L2[role.slug] ? L2[role.slug][1] : '')), reason: String(ev.reason), source: ev.source, status: 'proposed' };
+    const found = state.hr.find(function (h) { return h.id === hr.id; });
+    if (found) { Object.assign(found, hr); } else { state.hr.push(hr); }
+    setAwaiting('approve_hr');
+    pushLog({ kind: 'hr_proposal', hr: hr });
+  } else if (type === 'hr_result') {
+    const role = normalizeRole(ev.role);
+    const hr = state.hr.find(function (h) { return h.id === String(ev.id); });
+    if (hr) { hr.status = ev.hr_decision; }
+    if (ev.hr_decision === 'approved') {
+      if (!isSeated(keyOf(role))) {
+        const seated = state.participants.find(function (p) { return keyOf(p) === keyOf(role); });
+        if (seated) { seated.status = 'seated'; } else { state.participants.push({ slug: role.slug, layer: role.layer, status: 'seated', round: state.round }); }
+        newKey = keyOf(role);
+        setTimeout(function () { newKey = null; }, 1200);
+      }
+      pushLog({ kind: 'hr_result', id: String(ev.id), hr_decision: 'approved', role: role, academy_score: ev.academy_score == null ? '—' : ev.academy_score });
+    } else {
+      pushLog({ kind: 'hr_result', id: String(ev.id), hr_decision: 'declined', role: role });
+    }
+  } else if (type === 'dispute') {
+    pushLog({
+      kind: 'dispute', question: String(ev.question), resolution: ev.resolution,
+      positions: (ev.positions || []).map(function (pos) {
+        return { role: normalizeRole(pos.role), fact: String(pos.fact || ''), proposal: String(pos.proposal || '') };
+      })
+    });
+  } else if (type === 'stage') {
+    if (stageIndex(ev.stage) >= 0) {
+      state.stage = ev.stage;
+      state.closed = ev.stage === 'closed' ? (state.closed || today()) : state.closed;
+      pushLog({ kind: 'stage', stage: ev.stage });
+    }
+  } else if (type === 'queue') {
+    /* Срез координатора потока: применяем очередь и статусы параллельной работы целиком. */
+    const seen = {};
+    (ev.queue || []).forEach(function (m) {
+      const item = {
+        id: String(m.id),
+        from: m.from || { slug: 'human' },
+        to: m.to || null,
+        text: String(m.text || ''),
+        added_round: m.added_round || state.round,
+        status: m.status || 'pending'
+      };
+      seen[item.id] = true;
+      const found = state.queue.find(function (q) { return q.id === item.id; });
+      if (found) { Object.assign(found, item); } else { state.queue.push(item); }
+    });
+    (ev.role_status || []).forEach(function (rs) {
+      const role = normalizeRole(rs.role);
+      if (role) { state.roleStatus[keyOf(role)] = rs.status; }
+    });
+    pushLog({ kind: 'queue_note', text: 'Координатор потока: ' + (ev.coordinator_note || 'очередь обновлена') });
+  }
+}
+
+function validateResponse(packet) {
+  const errors = [];
+  if (!packet || typeof packet !== 'object' || Array.isArray(packet)) { return ['Пакет должен быть JSON-объектом.']; }
+  if (packet.kind !== 'response') { errors.push('Это не ответный пакет: kind = "' + String(packet.kind) + '", ожидалось "response".'); }
+  if (packet.contract && packet.contract !== CONTRACT) { errors.push('Неизвестный контракт "' + String(packet.contract) + '", ожидался ' + CONTRACT + '.'); }
+  if (!Array.isArray(packet.events) || !packet.events.length) { errors.push('В пакете нет массива events — нечего применять.'); return errors; }
+  if (packet.awaiting && ['message', 'approve_agenda', 'approve_hr', 'approve_decision', 'sign_close', 'none'].indexOf(packet.awaiting) < 0) {
+    errors.push('Неизвестное значение awaiting: "' + String(packet.awaiting) + '".');
+  }
+  packet.events.forEach(function (ev, i) {
+    const need = REQUIRED[ev && ev.type];
+    if (!need) { errors.push('Событие ' + (i + 1) + ': неизвестный тип "' + String(ev && ev.type) + '".'); return; }
+    const missing = need.filter(function (f) { return ev[f] == null || ev[f] === ''; });
+    if (missing.length) { errors.push('Событие ' + (i + 1) + ' («' + ev.type + '»): нет полей ' + missing.join(', ') + '.'); }
+  });
+  return errors.slice(0, 4);
+}
+
+function parsePacket(text) {
+  const raw = String(text || '').trim();
+  if (!raw) { return { error: 'Поле пустое: вставьте пакет ответа ИИ.' }; }
+  const candidates = [raw];
+  const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fence) { candidates.push(fence[1]); }
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start >= 0 && end > start) { candidates.push(raw.slice(start, end + 1)); }
+  for (let i = 0; i < candidates.length; i += 1) {
+    try { return { packet: JSON.parse(candidates[i]) }; } catch (err) { /* пробуем следующий вариант */ }
+  }
+  return { error: 'Не удалось разобрать пакет: это не JSON. Вставьте ответ ИИ целиком, без изменений.' };
+}
+
+function playEvents(events, done) {
+  playing = true;
+  skipPlayback = false;
+  renderComposer();
+  renderBridgeBar();
+  const fast = reduceMotion();
+  const typing = el('<div class="ev"><div class="typing"><i></i><i></i><i></i><span></span></div></div>');
+  let i = 0;
+  function finish() {
+    typing.remove();
+    setSpeaking(null);
+    playing = false;
+    save();
+    renderAll();
+    scrollTranscript(true);
+    if (done) { done(); }
+  }
+  function next() {
+    if (i >= events.length) { finish(); return; }
+    const ev = events[i];
+    i += 1;
+    const speech = ev && (ev.type === 'role_reply' || ev.type === 'report');
+    if (speech && !fast && !skipPlayback) {
+      const role = normalizeRole(ev.role);
+      typing.querySelector('span').textContent = infoOf(role).title + (ev.type === 'report' ? ' готовит отчёт…' : ' печатает…');
+      $('transcript').appendChild(typing);
+      scrollTranscript(true);
+      setSpeaking(keyOf(role));
+      /* Статус параллельной работы: роль формирует ответ — точка в зале пульсирует. */
+      state.roleStatus[keyOf(role)] = 'thinking';
+      renderHall();
+      setTimeout(function () {
+        typing.remove();
+        applyEvent(ev);
+        state.roleStatus[keyOf(role)] = 'replied';
+        renderHall();
+        renderPanel();
+        setTimeout(next, skipPlayback ? 0 : 240);
+      }, 560);
+    } else {
+      applyEvent(ev);
+      renderHall();
+      renderPanel();
+      setTimeout(next, fast || skipPlayback ? 0 : 160);
+    }
+  }
+  next();
+}
+
+/* ========== 5. Действия человека и мост к ИИ ========== */
+function defaultHint() {
+  if (state.stage === 'closed') { return 'Совещание закрыто. Экспорт протокола — в меню.'; }
+  if (state.awaiting === 'approve_agenda') { return 'Утвердите повестку на панели «Повестка» или исправьте пункты.'; }
+  if (state.awaiting === 'approve_hr') { return 'Отдел кадров ждёт решения по кандидатам: подключить или отклонить.'; }
+  if (state.awaiting === 'approve_decision') { return 'Есть решения, ждущие вашего утверждения.'; }
+  if (state.awaiting === 'sign_close') { return 'Все пункты закрыты — подпишите закрытие совещания.'; }
+  return 'Зал ждёт вашего сообщения.';
+}
+
+function actionLabel(action) {
+  const hr = state.hr.find(function (h) { return h.id === action.ref; });
+  const decision = state.decisions.find(function (d) { return d.id === action.ref; });
+  if (action.type === 'approve_agenda') { return 'Вы утвердили повестку: ' + state.agenda.items.length + ' ' + plural(state.agenda.items.length, 'пункт', 'пункта', 'пунктов') + '.'; }
+  if (action.type === 'approve_hr') { return 'Вы подключили роль «' + (hr ? hr.title : action.ref) + '» (' + action.ref + ').'; }
+  if (action.type === 'decline_hr') { return 'Вы отклонили кандидата «' + (hr ? hr.title : action.ref) + '» (' + action.ref + ').'; }
+  if (action.type === 'approve_decision') { return 'Вы утвердили решение ' + action.ref + '.'; }
+  if (action.type === 'veto_decision') { return 'Вы наложили вето на решение ' + (decision ? '«' + decision.text + '»' : action.ref) + '.'; }
+  if (action.type === 'close') { return 'Вы подписали закрытие совещания.'; }
+  return '';
+}
+
+function prepareAction(action) {
+  /* Что человек решил сам, без ИИ: утверждённая повестка, veto и утверждение решений. */
+  if (action.type === 'approve_agenda') {
+    state.agenda.items.forEach(function (it) {
+      const missing = it.roles.some(function (r) { return !isSeated(keyOf(r)); });
+      it.status = it.status === 'closed' ? 'closed' : (missing ? 'deferred' : 'open');
+    });
+    state.agenda.status = 'approved';
+    action.agenda = agendaPacket();
+  }
+  if (action.type === 'approve_decision' || action.type === 'veto_decision') {
+    const decision = state.decisions.find(function (d) { return d.id === action.ref; });
+    if (decision) { decision.status = action.type === 'approve_decision' ? 'accepted' : 'vetoed'; }
+  }
+  if (action.type === 'close') { state.summary = String(action.text || '').trim(); }
+  /* Кнопки на карточках решений и кандидатов зависят от текущего статуса — перерисовываем ход. */
+  rebuildTranscript();
+}
+
+function agendaPacket() {
+  return state.agenda.items.map(function (it) {
+    return { n: it.n, text: it.text, status: it.status, roles: it.roles.map(function (r) { return { slug: r.slug, layer: r.layer }; }) };
+  });
+}
+
+function buildRequest(action, queue) {
+  const clean = function (r) { return { slug: r.slug, layer: r.layer }; };
+  const shape = function (a) {
+    const item = { type: a.type };
+    if (a.type === 'message') {
+      item.text = a.text;
+      if (a.to && a.to !== 'all') { item.to = roleRef(a.to); }
+    }
+    if (a.type === 'approve_agenda') { item.agenda = a.agenda; }
+    if (a.type === 'approve_hr' || a.type === 'decline_hr' || a.type === 'approve_decision' || a.type === 'veto_decision') { item.ref = a.ref; }
+    if (a.type === 'close') { item.text = a.text || ''; }
+    return item;
+  };
+  const request = {
+    contract: CONTRACT,
+    version: VERSION,
+    kind: 'request',
+    meeting: { id: state.meeting.id, type: state.meeting.type },
+    project: {
+      id: state.project.id,
+      name: state.project.name,
+      new: state.project.new,
+      profile: state.project.profile,
+      lifecycle_stage: state.project.lifecycle_stage
+    },
+    stage: state.stage,
+    round: state.round,
+    awaiting: state.awaiting,
+    participants: state.participants.map(function (p) { return { slug: p.slug, layer: p.layer, status: p.status === 'speaking' ? 'seated' : p.status }; }),
+    agenda: agendaPacket(),
+    decisions: state.decisions.map(function (d) {
+      return { id: d.id, text: d.text, owner: clean(d.owner), due: d.due, status: d.status };
+    }),
+    tasks: state.tasks.map(function (t) {
+      return { id: t.id, title: t.title, owner: clean(t.owner), zone: t.zone, acceptance: t.acceptance, status: t.status, progress: t.progress };
+    }),
+    transcript: state.transcript.slice(),
+    queue: (state.queue || []).map(function (m) {
+      const item = { id: m.id, from: m.from, text: m.text, status: m.status || 'pending' };
+      if (m.to) { item.to = m.to; }
+      if (m.added_round) { item.added_round = m.added_round; }
+      return item;
+    }),
+    action: shape(action)
+  };
+  /* Сообщения, отправленные в очереди во время прошлого раунда: ИИ отвечает на них вместе с action. */
+  if (queue && queue.length) { request.queued_actions = queue.map(shape); }
+  return request;
+}
+
+/* Очередь сообщений двусторонняя: писать можно всегда — и вам, и ролям. Пока роли отвечают или пакет раунда в полёте, сообщение встаёт в очередь. */
+function queueAction(action) {
+  const text = String(action.text || '').trim();
+  if (!text) { return; }
+  state.qid = (state.qid || 0) + 1;
+  const item = {
+    id: 'Q-' + state.qid,
+    from: { slug: 'human' },
+    to: action.to && action.to !== 'all' ? roleRef(action.to) : null,
+    text: text,
+    added_round: (state.round || 0) + 1,
+    status: 'pending'
+  };
+  state.queue.push(item);
+  pushLog({ kind: 'human', text: text, to: action.to || 'all', queued: true });
+  save();
+  renderAll();
+  toast('Сообщение ' + item.id + ' в очереди: координатор потока передаст его ролям следующим раундом.');
+}
+
+/* После ответа ИИ очередь сама становится следующим раундом — человек ничего не пересылает вручную. */
+function flushQueue() {
+  const pending = pendingQueue();
+  if (!pending.length || state.stage === 'closed') { return false; }
+  const last = pending[pending.length - 1];
+  const action = { type: 'message', text: last.text, to: last.to ? keyOf(last.to) : 'all' };
+  const earlier = pending.slice(0, -1).map(function (m) {
+    return { type: 'message', text: m.text, to: m.to ? keyOf(m.to) : 'all' };
+  });
+  /* Ожидающие сообщения человека помечаются переданными: полный срез уйдёт в пакете раунда. */
+  pending.forEach(function (m) { m.status = 'routed'; });
+  state.round += 1;
+  state.respDraft = '';
+  if (state.mode === 'bridge') {
+    state.pending = buildRequest(action, earlier);
+    state.hint = 'Раунд ' + state.round + ' собран из очереди (' + pending.length + ' ' + plural(pending.length, 'сообщение', 'сообщения', 'сообщений') + '). Передайте пакет ИИ.';
+    save();
+    switchTab('bridge');
+    renderAll();
+    copyText(JSON.stringify(state.pending)).then(function (ok) {
+      toast(ok ? 'Пакет раунда ' + state.round + ' из очереди скопирован — вставьте его в чат ИИ.' : 'Скопируйте пакет кнопкой «Скопировать пакет».', ok ? 'ok' : 'err');
+    });
+  } else if (state.mode === 'online') {
+    state.pending = buildRequest(action, earlier);
+    state.hint = 'Раунд ' + state.round + ' собран из очереди (' + pending.length + ' ' + plural(pending.length, 'сообщение', 'сообщения', 'сообщений') + ') и отправлен ролям.';
+    save();
+    renderAll();
+    netSendRound(state.pending);
+  } else {
+    save();
+    renderAll();
+    demoRespond(action, earlier);
+  }
+  return true;
+}
+
+function humanAction(action) {
+  if (!state || state.stage === 'closed') { return; }
+  if (action.type === 'message' && !String(action.text || '').trim()) { return; }
+  if ((playing || state.pending) && action.type === 'message') { queueAction(action); return; }
+  if (playing || state.pending) { return; }
+  prepareAction(action);
+  state.round += 1;
+  state.pending = null;
+  state.respDraft = '';
+  if (action.type === 'message') {
+    const text = String(action.text).trim();
+    pushLog({ kind: 'human', text: text, to: action.to || 'all' });
+    state.transcript.push({ actor: 'human', text: text });
+  } else {
+    const label = actionLabel(action);
+    pushLog({ kind: 'human_action', text: label });
+    state.transcript.push({ actor: 'human', text: label });
+  }
+  /* Очередь, накопленная в тишине кнопкой «＋», уходит этим же раундом. */
+  const earlier = [];
+  pendingQueue().forEach(function (m) {
+    m.status = 'routed';
+    earlier.push({ type: 'message', text: m.text, to: m.to ? keyOf(m.to) : 'all' });
+  });
+  if (state.mode === 'bridge') {
+    state.pending = buildRequest(action, earlier);
+    state.hint = 'Пакет раунда ' + state.round + ' готов: передайте его в чат ИИ и вставьте ответный пакет.';
+    save();
+    switchTab('bridge');
+    renderAll();
+    copyText(JSON.stringify(state.pending)).then(function (ok) {
+      toast(ok ? 'Пакет раунда ' + state.round + ' скопирован — вставьте его в чат ИИ.' : 'Скопируйте пакет кнопкой «Скопировать пакет».', ok ? 'ok' : 'err');
+    });
+  } else if (state.mode === 'online') {
+    const packet = buildRequest(action, earlier);
+    state.pending = packet;
+    state.hint = 'Раунд ' + state.round + ' отправлен ролям: ответ появится в этом окне.';
+    save();
+    renderAll();
+    netSendRound(packet);
+  } else {
+    save();
+    renderAll();
+    demoRespond(action, []);
+  }
+}
+
+async function applyResponse(packet, silentRound) {
+  const errors = validateResponse(packet);
+  if (errors.length) { toast(errors[0], 'err'); return false; }
+  if (packet.meeting_id && packet.meeting_id !== state.meeting.id) {
+    const adopt = state.meeting.id === 'M-0000' && state.mode === 'bridge';
+    const text = adopt
+      ? 'ИИ присвоил совещанию номер ' + packet.meeting_id + '. Принять этот номер?'
+      : 'Пакет относится к совещанию ' + packet.meeting_id + ', открыто ' + state.meeting.id + '. Применить всё равно?';
+    if (!(await confirmDialog(text))) { return false; }
+    if (adopt) { adoptMeetingId(packet.meeting_id); }
+  }
+  if (!silentRound && typeof packet.round === 'number' && packet.round !== state.round) {
+    const ok = await confirmDialog('Пакет относится к раунду ' + packet.round + ', текущий раунд — ' + state.round + '. Применить всё равно?');
+    if (!ok) { return false; }
+  }
+  state.pending = null;
+  state.respDraft = '';
+  /* Исходная точка: после ответа зал ждёт сообщения; события пакета могут поднять более строгое ожидание. */
+  state.awaiting = 'message';
+  state.hint = '';
+  playEvents(packet.events, function () {
+    if (packet.stage && stageIndex(packet.stage) >= 0) { state.stage = packet.stage; }
+    if (packet.awaiting) { state.awaiting = packet.awaiting; }
+    if (state.stage === 'closed') { state.awaiting = 'none'; state.closed = state.closed || today(); netClose(); }
+    state.hint = packet.hint || defaultHint();
+    if (state.stage === 'closed') { rebuildTranscript(); }
+    save();
+    renderAll();
+    if (state.stage === 'closed') { openExport(); return; }
+    flushQueue();   /* сообщения, написанные во время ответа, сразу образуют следующий раунд */
+  });
+  return true;
+}
+
+function adoptMeetingId(id) {
+  try { localStorage.removeItem(storeKey()); } catch (err) { /* хранилище недоступно */ }
+  state.meeting.id = id;
+  save();
+}
+
+/* ========== 6. Демо-сценарий ========== */
+/* Отвечает теми же пакетами событий, что и ИИ в режиме моста. Тексты — встроенный пример на проекте «Трекер привычек», а не результат модели. */
+function R1(slug) { return { slug: slug, layer: 1 }; }
+function R2(slug) { return { slug: slug, layer: 2 }; }
+function seated2(slug) { return isSeated('2:' + slug); }
+
+function reply(role, lead, blocks, light) {
+  return { type: 'role_reply', role: role, text: lead, blocks: blocks || null, status_light: light || null };
+}
+
+function nudge(text) {
+  return reply(R2('producer'), text, { status: 'green', fact: 'Повестка и решения — на панели справа', task: 'нет', request: 'человек — следующее действие по подсказке' }, 'green');
+}
+
+const DEMO_AGENDA = [
+  { n: 1, text: 'Ценность продукта и критерии успеха', roles: [R1('product-owner'), R1('idea-generator')] },
+  { n: 2, text: 'Архитектура и стек: модули и контракты', roles: [R1('architect')] },
+  { n: 3, text: 'Риски и стратегия проверки качества', roles: [R1('critic'), R1('qa-engineer')] },
+  { n: 4, text: 'Кадровый план: зоны, задачи и роли исполнителей', roles: [R1('ops-hr'), R2('hr-department')] },
+  { n: 5, text: 'План первого релиза и ворота', roles: [R2('producer')] }
+];
+
+const DEMO_HR = [
+  { id: 'RR-9001', slug: 'frontend-developer', zone: 'frontend', reason: 'Зоны «отметки и серия дней» и «статистика за неделю» — две задачи, исполнителя во фронтенде нет', score: 91 },
+  { id: 'RR-9002', slug: 'backend-developer', zone: 'backend', reason: 'Модуль хранения привычек и отметок — исполнителя в бэкенде нет', score: 88 },
+  { id: 'RR-9003', slug: 'qa-engineer', zone: 'quality', reason: 'Приёмка задач и CI-гейт проекта — нужна роль слоя 2 по качеству', score: 94 }
+];
+
+const DEMO_TASKS = [
+  { id: 'T-0000-001', title: 'Реализовать хранение привычек и отметок: модель, миграцию, REST-эндпоинты', slug: 'backend-developer', zone: 'backend', acceptance: 'Эндпоинты привычек и отметок покрыты тестами на 100 %, CI зелёный' },
+  { id: 'T-0000-002', title: 'Собрать интерфейс списка привычек: отметка выполнения и серия дней', slug: 'frontend-developer', zone: 'frontend', acceptance: 'Страница отмечает привычку без перезагрузки, серия дней считается верно, 3 сценария E2E зелёные' },
+  { id: 'T-0000-003', title: 'Подготовить приёмку: тест-план и матрица трассировки критериев брифа', slug: 'qa-engineer', zone: 'quality', acceptance: 'Каждый критерий брифа сведён с тестом, тест-план лежит в репозитории проекта' },
+  { id: 'T-0000-004', title: 'Добавить экспорт и импорт данных в JSON', slug: 'backend-developer', zone: 'backend', acceptance: 'Экспортированный файл восстанавливается импортом без потерь (тест кругового обмена)' }
+];
+
+const DEMO_START = {
+  'backend-developer': ['Создан репозиторий проекта и каркас: модель привычки, миграция SQLite', 35],
+  'frontend-developer': ['Каркас страницы привычек: разметка и стили без логики', 20],
+  'qa-engineer': ['Черновик тест-плана: 5 критериев брифа выписаны в матрицу трассировки', 25]
+};
+
+function taskEvent(t) {
+  return { type: 'task', id: t.id, title: t.title, owner: R2(t.slug), zone: t.zone, acceptance: t.acceptance, task_status: 'todo' };
+}
+
+function demoOpening() {
+  return [
+    { type: 'system', text: 'Продюсер получил первое сообщение и открывает кикофф.' },
+    { type: 'project', project: { id: 'P-0000', name: 'Трекер привычек', new: true, profile: 'M', lifecycle_stage: 'intake' } },
+    reply(R2('producer'), 'Открываю кикофф по первому сообщению человека.',
+      { status: 'green', fact: 'Проект «Трекер привычек»: профиль M, стадия intake, репозитория проекта ещё нет', task: 'нет', request: 'человек — утвердить повестку кикоффа' }, 'green'),
+    reply(R1('flow-coordinator'), 'Очередь совещания открыта — она двусторонняя.',
+      { status: 'green', fact: 'Вы и роли пишете в любой момент: сообщения получают номера Q-N и статусы в панели «Очередь»; я передаю их адресатам в порядке поступления и не даю ролям перебивать друг друга', task: 'слежу, чтобы у каждой роли было не больше 2 активных задач', request: 'нет' }, 'green'),
+    { type: 'agenda_proposal', items: DEMO_AGENDA },
+    { type: 'stage', stage: 'agenda' }
+  ];
+}
+
+function demoDiscussion() {
+  return [
+    { type: 'system', text: 'Повестка утверждена. Роли говорят по пунктам — каждый по своей зоне.' },
+    reply(R1('flow-coordinator'), 'Передаю слово по пунктам повестки.',
+      { status: 'green', fact: 'Порядок: владелец продукта → архитектор → критик и качество → кадры; очередь сообщений пуста', task: 'нет', request: 'нет' }, 'green'),
+    reply(R1('product-owner'), 'Пункт 1: для кого продукт и как измерим успех.',
+      { status: 'green', fact: 'Пользовательская история: «отметить привычку за 3 секунды и увидеть серию дней». Критерий успеха — пользователь отмечает привычку 7 дней подряд', task: 'прошу выдать задачу на бриф проекта', request: 'архитектор — подтвердить, что офлайн-режим в v1.0 не нужен' }, 'green'),
+    reply(R1('idea-generator'), 'Пункт 1: варианты первой версии.',
+      { status: 'green', fact: 'Рассмотрены три варианта: трекер привычек, планирователь дня, дневник настроения; выбран трекер — самая короткая петля пользователя', task: 'нет', request: 'нет' }, 'green'),
+    reply(R1('architect'), 'Пункт 2: устройство и стек.',
+      { status: 'yellow', fact: 'Три модуля: хранение привычек, отметки и серия дней, статистика за неделю. Стек: Python и SQLite на сервере, статическая страница без сборки', task: 'нет', request: 'критик — проверить риск отказа от сборки фронтенда' }, 'yellow'),
+    reply(R1('critic'), 'Пункт 3: возражение по фронтенду.',
+      { status: 'yellow', fact: 'Против страницы без сборки при росте интерфейса: после 5–6 экранов код трудно поддерживать. Предлагаю: в v1.0 оставить страницу без сборки, переход на сборку записать в бэклог v1.1', task: 'нет', request: 'человек — подтвердить это решение по фронтенду' }, 'yellow'),
+    reply(R1('qa-engineer'), 'Пункт 3: ворота качества платформы.',
+      { status: 'green', fact: 'Ворота платформы: покрытие тестами 100 %, у каждой задачи критерий приёмки, CI зелёный', task: 'нет', request: 'отдел кадров — назначить инженера по качеству слоя 2' }, 'green'),
+    reply(R1('ops-hr'), 'Пункт 4: кадровый разрыв.',
+      { status: 'yellow', fact: 'Для плана нужны зоны backend, frontend и quality — в зале нет ни одной роли слоя 2 по этим зонам', task: 'нет', request: 'отдел кадров — закрыть кадровый разрыв' }, 'yellow'),
+    reply(R2('hr-department'), 'Пункт 4: пул ролей проверен, кандидаты найдены.',
+      { status: 'yellow', fact: 'В пуле есть три подходящие роли, все выпускники Академии; дублирования зон нет', task: 'готова провести назначение по трём запросам', request: 'человек — решить по каждому кандидату' }, 'yellow'),
+    DEMO_HR.map(function (h) { return { type: 'hr_proposal', id: h.id, role: R2(h.slug), reason: h.reason, source: 'gap' }; }),
+    { type: 'stage', stage: 'discussion' }
+  ].reduce(function (all, item) { return all.concat(item); }, []);
+}
+
+function demoHrResult(action) {
+  const h = DEMO_HR.find(function (x) { return x.id === action.ref; });
+  const role = h ? R2(h.slug) : normalizeRole({ slug: action.ref });
+  return [{ type: 'hr_result', id: action.ref, hr_decision: action.type === 'approve_hr' ? 'approved' : 'declined', role: role, academy_score: h ? h.score : 85 }];
+}
+
+function demoWork() {
+  const approved = state.hr.filter(function (h) { return h.status === 'approved'; }).length;
+  const events = [{ type: 'system', text: approved ? 'Кадровый разрыв закрыт: выпускники Академии в зале и готовы к задачам.' : 'Кандидаты отклонены: задачи останутся без исполнителей.' }];
+  events.push({ type: 'decision', id: 'D-01', text: 'Утвердить бриф «Трекер привычек» v1.0: отметка привычки, серия дней и статистика за неделю', owner: R2('producer'), due: null, decision_status: 'accepted' });
+  events.push({ type: 'decision', id: 'D-02', text: 'Принять архитектуру из трёх модулей на Python и SQLite со статической страницей без сборки', owner: R1('architect'), due: null, decision_status: 'accepted' });
+  events.push({ type: 'decision', id: 'D-03', text: 'Оставить в v1.0 страницу без сборки; переход на сборку фронтенда внести в бэклог v1.1', owner: R1('critic'), due: null, decision_status: 'proposed' });
+  DEMO_TASKS.forEach(function (t) { events.push(taskEvent(t)); });
+  DEMO_TASKS.forEach(function (t) {
+    if (seated2(t.slug) && DEMO_START[t.slug]) {
+      events.push({ type: 'task_update', id: t.id, task_status: 'in_progress', progress: DEMO_START[t.slug][1], note: DEMO_START[t.slug][0] });
+    }
+  });
+  events.push(reply(R2('producer'), 'Решения записаны, задачи на доске — исполнители начали работу.',
+    { status: 'green', fact: 'Записаны решения D-01–D-03, на доске ' + DEMO_TASKS.length + ' задачи', task: 'нет', request: 'человек — утвердить решение D-03 по фронтенду и задать следующий вопрос залу' }, 'green'));
+  return events;
+}
+
+function demoProgress() {
+  const events = [];
+  if (seated2('backend-developer')) {
+    events.push(reply(R2('backend-developer'), 'Задача T-0000-001 готова к проверке.',
+      { status: 'green', fact: 'Эндпоинты привычек и отметок готовы: 14 тестов, покрытие 96 %, остался импорт JSON', task: 'беру T-0000-004', request: 'нет' }, 'green'));
+    events.push({ type: 'task_update', id: 'T-0000-001', task_status: 'review', progress: 90, note: 'Открыт PR: 14 тестов зелёные, ждёт проверки качества' });
+  }
+  if (seated2('frontend-developer')) {
+    events.push(reply(R2('frontend-developer'), 'Отметка работает, серия дней ждёт API.',
+      { status: 'yellow', fact: 'Отметка привычки работает; серия дней считается на сервере — жду эндпоинт задачи T-0000-001', task: 'прошу проверить T-0000-001', request: 'QA-инженер — принять T-0000-001' }, 'yellow'));
+    events.push({ type: 'task_update', id: 'T-0000-002', task_status: 'in_progress', progress: 60, note: 'Логика отметки готова, серия дней подключается к API' });
+  }
+  if (seated2('backend-developer') && seated2('frontend-developer')) {
+    events.push({ type: 'dispute', question: 'Считать серию дней на сервере или в браузере?', resolution: 'producer', positions: [
+      { role: R2('backend-developer'), fact: 'правило серии одно для всех устройств, если считать на сервере', proposal: 'считать на сервере и отдавать готовое число в API' },
+      { role: R2('frontend-developer'), fact: 'счёт в браузере работает без сети и не требует запроса', proposal: 'считать в браузере по локальным отметкам' }
+    ] });
+    events.push(reply(R1('flow-coordinator'), 'Спор зафиксирован, решение за продюсером.',
+      { status: 'yellow', fact: 'Две позиции по серии дней: сервер против браузера, у каждой свои данные', task: 'нет', request: 'продюсер — принять решение по данным' }, 'yellow'));
+    events.push({ type: 'decision', id: 'D-04', text: 'Считать серию дней на сервере и отдавать готовое число в API; в браузере только показывать', owner: R2('producer'), due: null, decision_status: 'accepted' });
+  }
+  if (seated2('qa-engineer')) {
+    events.push({ type: 'task_update', id: 'T-0000-003', task_status: 'in_progress', progress: 50, note: 'Матрица трассировки: 3 из 5 критериев брифа сведены с тестами' });
+    if (seated2('backend-developer')) {
+      events.push(reply(R2('qa-engineer'), 'PR задачи T-0000-001 принят.',
+        { status: 'green', fact: 'PR задачи T-0000-001 принят: покрытие выше порога, докстринги по стандарту', task: 'беру проверку T-0000-002 после доработки', request: 'нет' }, 'green'));
+      events.push({ type: 'task_update', id: 'T-0000-001', task_status: 'done', progress: 100, note: 'PR слит в main, CI зелёный' });
+    }
+  }
+  if (seated2('qa-engineer') && seated2('backend-developer')) {
+    /* Очередь ролей: сообщение от роли в очередь + статусы параллельной работы (событие queue v1.2.0). */
+    const qid = 500 + (state.round || 0);
+    const humanPending = (state.queue || []).filter(function (m) { return m.status === 'pending' && m.from && m.from.slug === 'human'; });
+    events.push({
+      type: 'queue',
+      queue: humanPending.map(function (m) { return { id: m.id, from: m.from, text: m.text, status: 'routed', added_round: m.added_round || state.round }; }).concat([
+        { id: 'Q-' + qid, from: { slug: 'qa-engineer', layer: 2 }, to: { slug: 'backend-developer', layer: 2 }, text: 'Проверь миграцию до вечера — встрою эту проверку в тест-план', added_round: state.round, status: 'routed' }
+      ]),
+      role_status: [
+        { role: R2('backend-developer'), status: 'replied' },
+        { role: R2('frontend-developer'), status: 'thinking' }
+      ],
+      coordinator_note: 'Передано ' + (humanPending.length + 1) + ': ваши вопросы — по адресатам; поручение QA — бэкенду, ответ в следующем раунде; фронтенд формирует ответ'
+    });
+  }
+  const stuck = DEMO_TASKS.filter(function (t) { return !seated2(t.slug); });
+  stuck.forEach(function (t) { events.push({ type: 'task_update', id: t.id, task_status: 'blocked', progress: 0, note: 'Исполнитель не подключён — задача стоит' }); });
+  if (stuck.length) {
+    events.push(reply(R2('producer'), 'Часть задач стоит без исполнителей.',
+      { status: 'yellow', fact: 'Задач без исполнителя: ' + stuck.length + ' (зоны ' + stuck.map(function (t) { return t.zone; }).filter(function (z, i, a) { return a.indexOf(z) === i; }).join(', ') + ')', task: 'нет', request: 'человек — запросить роли кнопкой «Запросить роль» в блоке отдела кадров' }, 'yellow'));
+  }
+  return events;
+}
+
+function demoFinish() {
+  const events = [];
+  if (seated2('backend-developer')) {
+    events.push({ type: 'task_update', id: 'T-0000-004', task_status: 'done', progress: 100, note: 'Тест «экспорт → импорт» без потерь зелёный' });
+  }
+  if (seated2('frontend-developer')) {
+    events.push({ type: 'task_update', id: 'T-0000-002', task_status: 'review', progress: 95, note: 'Серия дней подключена к API, 3 сценария E2E зелёные' });
+  }
+  if (seated2('qa-engineer')) {
+    events.push({ type: 'task_update', id: 'T-0000-003', task_status: 'done', progress: 100, note: 'Все 5 критериев брифа сведены с тестами, тест-план в репозитории проекта' });
+  }
+  events.push({ type: 'decision', id: 'D-05', text: 'Готовить релиз v1.0.0 после приёмки задач T-0000-001 – T-0000-004: ворота release-gate по подписи человека', owner: R2('producer'), due: null, decision_status: 'accepted' });
+  state.agenda.items.forEach(function (it) { events.push({ type: 'agenda_update', n: it.n, item_status: 'closed' }); });
+  events.push({ type: 'system', text: 'Все пункты повестки закрыты решениями или задачами.' });
+  events.push({ type: 'stage', stage: 'reports' });
+  return events;
+}
+
+function demoClose() {
+  const events = [];
+  state.agenda.items.forEach(function (it) { if (it.status !== 'closed') { events.push({ type: 'agenda_update', n: it.n, item_status: 'deferred' }); } });
+  if (state.agenda.items.some(function (it) { return it.status !== 'closed'; })) {
+    events.push({ type: 'decision', id: 'D-90', text: 'Перенести незакрытые пункты повестки на следующее совещание', owner: R2('producer'), due: null, decision_status: 'accepted' });
+  }
+  const reports = [
+    ['backend-developer', 'Хранение привычек и отметок, экспорт и импорт JSON: 21 тест, покрытие 100 %, PR слиты в main', 'сопровождение и исправления по отзывам', 'нет'],
+    ['frontend-developer', 'Страница привычек: отметка без перезагрузки, серия дней из API, 3 сценария E2E зелёные', 'доработка статистики за неделю после приёмки', 'нет'],
+    ['qa-engineer', 'Тест-план и матрица трассировки: 5 критериев брифа сведены с тестами; PR T-0000-001 принят', 'приёмка T-0000-002', 'нет']
+  ];
+  reports.forEach(function (r) {
+    if (seated2(r[0])) { events.push({ type: 'report', role: R2(r[0]), done: r[1], next: r[2], blockers: r[3] }); }
+  });
+  events.push({ type: 'report', role: R1('flow-coordinator'), done: 'Очередь сообщений работала весь кикофф: реплики шли по одной, роли не перебивали друг друга; у каждой роли не больше 2 активных задач', next: 'проверить очередь на ежедневной синхронизации', blockers: 'нет' });
+  events.push({ type: 'report', role: R2('hr-department'), done: 'Кадровый разрыв закрыт: ' + state.hr.filter(function (h) { return h.status === 'approved'; }).length + ' роли подключены, нагрузка не больше 2 активных задач на роль', next: 'сбор обратной связи по ролям на ретроспективе', blockers: 'нет' });
+  events.push({ type: 'system', text: 'Протокол ' + state.meeting.id + ' готов к экспорту: Markdown и JSON — в меню «Экспорт протокола».' });
+  events.push({ type: 'stage', stage: 'closed' });
+  return events;
+}
+
+function demoRoleRequest(action) {
+  const match = String(action.text || '').match(/«([^»]+)»/);
+  const slug = Object.keys(L2).find(function (k) { return L2[k][0] === (match && match[1]); });
+  const hr = state.hr.find(function (h) { return h.role.slug === slug; });
+  if (!slug) {
+    return [reply(R2('hr-department'), 'Не поняла, какая роль нужна.',
+      { status: 'yellow', fact: 'В запросе нет названия роли из каталога студии', task: 'нет', request: 'человек — выбрать роль кнопкой «Запросить роль»' }, 'yellow')];
+  }
+  if (seated2(slug)) {
+    return [reply(R2('hr-department'), 'Роль уже в зале.',
+      { status: 'green', fact: L2[slug][0] + ' уже назначена на проект', task: 'нет', request: 'нет' }, 'green')];
+  }
+  if (hr && hr.status === 'proposed') {
+    return [reply(R2('hr-department'), 'По этой роли уже есть предложение — решите его.',
+      { status: 'yellow', fact: 'Запрос ' + hr.id + ' ждёт решения человека', task: 'нет', request: 'человек — подключить или отклонить кандидата' }, 'yellow')];
+  }
+  return [
+    { type: 'hr_proposal', id: 'RR-90' + String(state.hr.length + 1), role: R2(slug), reason: 'Запрос человека: ' + String(action.text || '').split(':').slice(1).join(':').trim(), source: 'new_task' },
+    reply(R2('hr-department'), 'Кандидат найден в пуле и готовится к экзамену Академии.',
+      { status: 'yellow', fact: L2[slug][0] + ' — зона ' + L2[slug][1] + ', дублирования зон нет', task: 'готова провести выпуск после решения человека', request: 'человек — подключить или отклонить кандидата' }, 'yellow')
+  ];
+}
+
+function isRoleRequest(action) {
+  return action.type === 'message' && action.to === '2:hr-department' && /^Запросить роль/.test(String(action.text || ''));
+}
+
+function pack(events, stage, awaiting, hint) {
+  return { contract: CONTRACT, version: VERSION, kind: 'response', meeting_id: state.meeting.id, round: state.round, stage: stage, awaiting: awaiting, hint: hint, events: events };
+}
+
+function demoRespond(action, earlier) {
+  const d = state.demo;
+  const type = action.type;
+  let packet = null;
+  if (type === 'close') {
+    d.step = 'closed';
+    packet = pack(demoClose(), 'closed', 'none', 'Совещание закрыто. Экспорт протокола — в меню.');
+  } else if (isRoleRequest(action)) {
+    const events = demoRoleRequest(action);
+    const proposed = events.some(function (ev) { return ev.type === 'hr_proposal'; });
+    packet = pack(events, null, proposed ? 'approve_hr' : null, proposed ? 'Решите по новому кандидату от отдела кадров.' : null);
+  } else if (d.step === 'first') {
+    d.step = 'agenda';
+    packet = pack(demoOpening(), 'agenda', 'approve_agenda', 'Продюсер предложил повестку. Проверьте пункты и утвердите — или исправьте их.');
+  } else if (d.step === 'agenda') {
+    if (type === 'approve_agenda') {
+      d.step = 'staffing';
+      packet = pack(demoDiscussion(), 'discussion', 'approve_hr', 'Отдел кадров предлагает три роли. Решите по каждому кандидату: подключить или отклонить.');
+    } else {
+      packet = pack([nudge('Повестка ещё не утверждена. Утвердите её на панели «Повестка» — после этого роли начнут обсуждение.')], null, 'approve_agenda', 'Утвердите повестку на панели «Повестка» или исправьте пункты.');
+    }
+  } else if (d.step === 'staffing') {
+    if (type === 'approve_hr' || type === 'decline_hr') {
+      const events = demoHrResult(action);
+      const remaining = pendingHr().filter(function (h) { return h.id !== action.ref; }).length;
+      if (!remaining) {
+        d.step = 'work';
+        packet = pack(events.concat(demoWork()), 'discussion', 'message', 'Задачи на доске, исполнители начали работу. Спросите о прогрессе или утвердите решение D-03.');
+      } else {
+        packet = pack(events, null, 'approve_hr', 'Остались кандидаты без решения — у каждого оно своё.');
+      }
+    } else {
+      packet = pack([nudge('Жду решения по кандидатам отдела кадров: у каждого предложения кнопки «Подключить» и «Отклонить».')], null, 'approve_hr', 'Отдел кадров ждёт решения по кандидатам.');
+    }
+  } else if (d.step === 'work') {
+    d.step = 'progress';
+    packet = pack(demoProgress(), 'discussion', 'message', 'Исполнители отчитались. Можно продолжить обсуждение или запросить итоги по задачам.');
+  } else if (d.step === 'progress') {
+    d.step = 'finish';
+    packet = pack(demoFinish(), 'reports', 'sign_close', 'Все пункты закрыты. Подпишите закрытие — интерфейс подготовит протокол.');
+  } else if (d.step === 'finish') {
+    packet = pack([nudge('Все пункты повестки закрыты. Подпишите закрытие кнопкой «Закрыть совещание» — интерфейс подготовит протокол.')], 'reports', 'sign_close', 'Подпишите закрытие совещания.');
+  }
+  if (!packet) { return; }
+  /* Координатор потока подтверждает сообщения, пришедшие из очереди во время прошлого ответа. */
+  if (earlier && earlier.length) {
+    packet.events = [reply(R1('flow-coordinator'), 'Из очереди принято сообщений: ' + earlier.length + '.',
+      { status: 'green', fact: 'Сообщения переданы залу в порядке поступления, ответ — на последнее', task: 'нет', request: 'нет' }, 'green')].concat(packet.events);
+  }
+  const fast = reduceMotion();
+  if (fast) { applyResponse(packet, true); return; }
+  const typing = el('<div class="ev"><div class="typing"><i></i><i></i><i></i><span>Продюсер готовит ответ…</span></div></div>');
+  $('transcript').appendChild(typing);
+  scrollTranscript(true);
+  setTimeout(function () { typing.remove(); applyResponse(packet, true); }, 650);
+}
+
+/* ========== 6.5. Онлайн-мост: сервер вместо буфера обмена ========== */
+/* Режим online: пакет раунда уходит на сервер моста сам, события ИИ приходят опросом,
+   состояние после каждого сохранения становится файлом правды на сервере. */
+const NET = {
+  on: false,
+  token: null,
+  serverState: null,
+  lastEvent: 0,
+  seenEvent: 0,
+  adoptTried: false,
+  syncTimer: null,
+  pollTimer: null,
+  beatTimer: null,
+  base: '',
+  basePromise: null,
+  baseResolved: false
+};
+
+function netToken() {
+  if (NET.token !== null) { return NET.token; }
+  const p = location.pathname.match(/\/m\/([A-Za-z0-9_-]{6,64})\/?$/);
+  const q = new URLSearchParams(location.search).get('t');
+  const m = p || (q && /^[A-Za-z0-9_-]{6,64}$/.test(q) ? [null, q] : null) ||
+    location.hash.match(/#t=([A-Za-z0-9_-]{6,64})/);
+  NET.token = m ? m[1] : '';
+  return NET.token;
+}
+
+/* GitHub Pages: страница лежит на github.io, а сервер моста — на раннере.
+   Базовый путь репозитория (/{repo}) нужен для чистого адреса /m/{токен} и bridge.json. */
+function pagesBasePath() {
+  const p = location.pathname;
+  const m = p.match(/\/m\/[A-Za-z0-9_-]{6,64}\/?$/);
+  if (m) { return p.slice(0, m.index); }
+  const f = p.match(/^(.*)\/(?:index|meeting|404)\.html$/);
+  if (f) { return f[1]; }
+  if (p.length > 1 && p.slice(-1) === '/') { return p.slice(0, -1); }
+  return '';
+}
+
+/* Адрес сервера моста: ?bridge= в ссылке запуска > адрес в sessionStorage (переживает смену
+   строки на чистый /m/{токен}) > bridge.json рядом со страницей > вшитая константа
+   MEETING_BRIDGE_BASE > тот же origin (сервер отдаёт страницу сам). */
+function netResolveBase() {
+  if (NET.baseResolved) { return Promise.resolve(NET.base); }
+  if (NET.basePromise) { return NET.basePromise; }
+  const qs = new URLSearchParams(location.search).get('bridge');
+  if (qs) {
+    NET.base = String(qs).replace(/\/+$/, '');
+    NET.baseResolved = true;
+    try { sessionStorage.setItem('meetingBridgeBase', NET.base); } catch (err) { /* приватный режим — адрес живёт до перезагрузки */ }
+    return Promise.resolve(NET.base);
+  }
+  let saved = null;
+  try { saved = sessionStorage.getItem('meetingBridgeBase'); } catch (err) { /* приватный режим */ }
+  if (saved) {
+    NET.base = String(saved).replace(/\/+$/, '');
+    NET.baseResolved = true;
+    return Promise.resolve(NET.base);
+  }
+  if (window.MEETING_BRIDGE_BASE) {
+    NET.base = String(window.MEETING_BRIDGE_BASE).replace(/\/+$/, '');
+    NET.baseResolved = true;
+    return Promise.resolve(NET.base);
+  }
+  NET.basePromise = fetch(pagesBasePath() + '/bridge.json', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { NET.base = j && j.base ? String(j.base).replace(/\/+$/, '') : ''; })
+    .catch(function () { NET.base = ''; })
+    .then(function () { NET.baseResolved = true; NET.basePromise = null; return NET.base; });
+  return NET.basePromise;
+}
+
+function netUrl(path) {
+  return (NET.base || '') + path;
+}
+
+function netApi(path, body) {
+  const payload = Object.assign({ token: netToken() }, body || {});
+  return netResolveBase().then(function () {
+    return fetch(netUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); });
+  });
+}
+
+function netChip(kind, text) {
+  const chip = $('netChip');
+  if (!chip) { return; }
+  if (!text) { chip.hidden = true; chip.textContent = ''; return; }
+  chip.hidden = false;
+  chip.className = 'chip ' + (kind === 'ok' ? 'chip-ok' : kind === 'bad' ? 'chip-bad' : kind === 'warn' ? 'chip-warn' : 'chip-info');
+  chip.textContent = text;
+}
+
+/* Файл правды: состояние уходит на сервер после каждого сохранения (задержка 900 мс, чтобы не спамить). */
+function netScheduleSync() {
+  if (!NET.on || !state || state.stage === 'closed') { return; }
+  if (NET.syncTimer) { clearTimeout(NET.syncTimer); }
+  NET.syncTimer = setTimeout(function () {
+    if (!state) { return; }
+    netApi('/api/sync', { state: state, lastEvent: NET.lastEvent }).then(function () {
+      netChip('ok', 'Правда синхронизирована');
+      setTimeout(function () { if (state && state.stage !== 'closed' && !state.pending) { netChip('', ''); } }, 1600);
+    }).catch(function () { netChip('bad', 'Оффлайн: правда не ушла'); });
+  }, 900);
+}
+
+function netSendRound(packet) {
+  netChip('info', 'Раунд ' + (packet ? packet.round : '') + ' у ролям…');
+  netApi('/api/round', { packet: packet }).then(function () {
+    netChip('info', 'Роли совещания думают…');
+  }).catch(function () {
+    netChip('bad', 'Раунд не ушёл');
+    toast('Сервер моста недоступен: раунд не ушёл. Когда связь вернётся, нажмите «Повторить отправку» на полосе моста.', 'err');
+  });
+}
+
+/* Ответные пакеты ИИ: окно опрашивает сервер каждые 3 секунды. */
+function netPoll() {
+  if (!NET.on || !state || state.stage === 'closed' || playing) { return; }
+  netResolveBase().then(function () {
+    return fetch(netUrl('/api/events?token=' + encodeURIComponent(netToken()) + '&after=' + NET.seenEvent));
+  })
+    .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+    .then(function (res) {
+      /* Сервер перезапустился и потерял очередь событий: перезагружаемся с его файлом правды. */
+      if (typeof res.lastSeq === 'number' && res.lastSeq < NET.seenEvent) { location.reload(); return; }
+      (res && res.events || []).forEach(function (item) {
+        const packet = item && item.packet;
+        if (!packet || packet.kind !== 'response') { NET.seenEvent = Math.max(NET.seenEvent, item.seq || 0); return; }
+        if (playing) { return; }   /* не применяем во время проигрывания — заберём следующим опросом */
+        NET.seenEvent = Math.max(NET.seenEvent, item.seq || 0);
+        NET.lastEvent = Math.max(NET.lastEvent, item.seq || 0);
+        applyResponse(packet, true);
+      });
+      if (state && !state.pending && state.stage !== 'closed' && !playing) { netChip('', ''); }
+    })
+    .catch(function () { netChip('bad', 'Оффлайн — повтор через 3 с'); });
+}
+
+function netBeat() {
+  if (!NET.on || !state) { return; }
+  try { navigator.sendBeacon(netUrl('/api/heartbeat?token=' + encodeURIComponent(netToken())), ''); return; } catch (err) { /* обычный POST ниже */ }
+  netApi('/api/heartbeat', {}).catch(function () { /* следующий цикл живости покажет статус */ });
+}
+
+function netStopTimers() {
+  if (NET.pollTimer) { clearInterval(NET.pollTimer); NET.pollTimer = null; }
+  if (NET.beatTimer) { clearInterval(NET.beatTimer); NET.beatTimer = null; }
+  if (NET.syncTimer) { clearTimeout(NET.syncTimer); NET.syncTimer = null; }
+}
+
+function netStart() {
+  if (!state || state.mode !== 'online') { return; }
+  netResolveBase().then(function () {
+    if (!state || state.mode !== 'online' || NET.on) { return; }
+    if (!NET.base && /github\.io$/.test(location.hostname)) {
+      netChip('warn', 'Адрес моста не задан: откройте ссылку запуска или опубликуйте bridge.json');
+    }
+    NET.on = true;
+    netStopTimers();
+    netBeat();
+    netPoll();
+    NET.pollTimer = setInterval(netPoll, 3000);
+    NET.beatTimer = setInterval(netBeat, 10000);
+  });
+}
+
+function netClose() {
+  if (!NET.on) { return; }
+  netStopTimers();
+  netApi('/api/close', {}).catch(function () { /* сервер закроет совещание по таймауту ожидания */ });
+  netChip('bad', 'Совещание закрыто');
+  NET.on = false;
+}
+
+/* Открытие окна по ссылке с токеном: конфиг запуска и файл правды приходят с сервера моста. */
+function netLaunch() {
+  if (!netToken()) { return Promise.resolve(null); }
+  return netApi('/api/launch-fetch', {}).then(function (res) {
+    if (!res || !res.launch || res.launch.kind !== 'launch') { return null; }
+    NET.serverState = res.state || null;
+    NET.lastEvent = res.stateLastEvent || 0;
+    NET.seenEvent = res.stateLastEvent || 0;
+    return res.launch;
+  }).catch(function () { netChip('bad', 'Сервер моста недоступен'); return null; });
+}
+
+/* Совещание, созданное в окне без ссылки-токена, регистрируется на мосту само: окно
+   отправляет пакет запуска и файл правды, получает токен и дальше работает как онлайн-сессия.
+   Так сообщения не застревают в localStorage, а сразу видны ИИ-оператору моста. */
+function netCreateMeeting() {
+  const launch = {
+    contract: CONTRACT,
+    version: VERSION,
+    kind: 'launch',
+    meeting: { id: state.meeting.id, type: state.meeting.type },
+    project: state.project,
+    mode: 'online',
+    participants: state.participants.map(function (p) { return { slug: p.slug, layer: p.layer }; })
+  };
+  return netResolveBase().then(function () {
+    return fetch(netUrl('/api/window/create'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ launch: launch, state: state, lastEvent: NET.lastEvent })
+    });
+  }).then(function (r) {
+    if (!r.ok) {
+      return r.json().catch(function () { return null; }).then(function (info) {
+        throw new Error(info && info.error ? info.error : 'HTTP ' + r.status);
+      });
+    }
+    return r.json();
+  }).then(function (res) {
+    if (!res || !res.ok || !res.token) { throw new Error('мост не выдал токен'); }
+    NET.token = res.token;
+    const linkBase = pagesBasePath() ? (pagesBasePath() + '/m/') : ((location.protocol === 'http:' || location.protocol === 'https:') ? '/m/' : (location.pathname + location.search + '#t='));
+    try { history.replaceState(null, '', linkBase + res.token); } catch (err) { /* адрес без токена — окно всё равно онлайн */ }
+    state.mode = 'online';
+    netStart();
+    save();
+    netChip('ok', 'Совещание подключено к мосту');
+    toast('Совещание «' + state.project.name + '» подключено к серверу моста: ИИ видит зал и ваши сообщения.', 'ok');
+    /* Раунд, собранный в локальном режиме (или очередь сообщений), уходит ИИ сразу. */
+    if (state.pending) { netSendRound(state.pending); }
+    else if (pendingQueue().length) { flushQueue(); }
+    return res;
+  });
+}
+
+/* Подключить совещание к мосту, если это имеет смысл: локальное (mode bridge) или онлайн-сохранение,
+   потерявшее ссылку-токен. Демо-режим остаётся локальным. Сервер может отказать (страница открыта
+   не с сервера моста, или на мосту уже идёт живое совещание) — тогда окно остаётся в прежнем режиме. */
+function netMaybeAdopt() {
+  if (!state || state.mode === 'demo' || state.stage === 'closed') { return; }
+  if (state.mode === 'online' && netToken()) { return; }
+  if (NET.adoptTried) { return; }
+  NET.adoptTried = true;
+  netCreateMeeting().catch(function (err) {
+    const why = err && err.message ? err.message : 'сервер моста недоступен';
+    netChip('info', 'Локальный режим: ' + why);
+    toast('Совещание работает локально: ' + why + '. Пакет раунда можно передать ИИ вручную.', 'err');
+  });
+}
+
+window.addEventListener('pagehide', function () {
+  if (NET.on && state && state.stage !== 'closed' && navigator.sendBeacon) {
+    navigator.sendBeacon(netUrl('/api/leave?token=' + encodeURIComponent(netToken())), '');
+  }
+});
+
+/* В открытое окно вставили ссылку другого совещания — перезагружаемся, чтобы поднять его. */
+window.addEventListener('hashchange', function () {
+  const m = location.hash.match(/#t=([A-Za-z0-9_-]{6,64})/);
+  if (m && m[1] !== NET.token) { location.reload(); }
+});
+
+/* ========== 7. Уведомления, диалоги, буфер обмена ========== */
+function toast(text, kind) {
+  const node = el('<div class="toast ' + (kind || '') + '">' + icon(kind === 'err' ? 'alert' : (kind === 'ok' ? 'check' : 'info')) + '<span>' + esc(text) + '</span></div>');
+  $('toasts').appendChild(node);
+  setTimeout(function () { node.remove(); }, 4200);
+}
+
+function openModal(html, cls) {
+  const bg = el('<div class="modal-bg"><div class="modal ' + (cls || '') + '" role="dialog" aria-modal="true">' + html + '</div></div>');
+  const close = function () { bg.remove(); };
+  bg.addEventListener('click', function (e) { if (e.target === bg) { close(); } });
+  bg.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', close); });
+  $('modals').appendChild(bg);
+  const first = bg.querySelector('input, textarea, select, button.btn-primary');
+  if (first) { first.focus(); }
+  return { node: bg, close: close };
+}
+
+function confirmDialog(text) {
+  return new Promise(function (resolve) {
+    const m = openModal('<div class="modal-head"><h3>Подтвердите действие</h3></div>' +
+      '<div class="modal-body"><p>' + esc(text) + '</p></div>' +
+      '<div class="modal-foot"><button class="btn" type="button" data-no>Отмена</button><button class="btn btn-primary" type="button" data-yes>Да</button></div>', 'small');
+    m.node.querySelector('[data-yes]').addEventListener('click', function () { m.close(); resolve(true); });
+    m.node.querySelector('[data-no]').addEventListener('click', function () { m.close(); resolve(false); });
+  });
+}
+
+function copyFallback(text) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+  area.remove();
+  return ok;
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return copyFallback(text); });
+  }
+  return Promise.resolve(copyFallback(text));
+}
+
+function download(name, text) {
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+/* ========== 8. Экспорт и импорт протокола ========== */
+/* В протоколе роли слоя 1 записываются как L1:slug — иначе qa-engineer и release-manager слоёв 1 и 2 неотличимы. */
+function ownerLabel(role) {
+  return role.layer === 1 ? 'L1:' + role.slug : role.slug;
+}
+
+function exportMarkdown() {
+  const project = state.project;
+  const participants = ['human'].concat(seatedKeys().filter(function (k) { return k !== '0:human'; }).map(function (k) { return ownerLabel(roleRef(k)); }));
+  const closed = state.stage === 'closed';
+  const out = [
+    '<!--', 'zai-template: v1', 'version: 1.0.0', 'updated: ' + today(),
+    'description: Протокол совещания ' + state.meeting.id + ' (' + state.meeting.type + '): повестка, решения, задачи, отчёты ролей. Единственный источник решений совещания.', '-->', '',
+    '# ' + state.meeting.id + ' — ' + state.meeting.type, '', '```yaml',
+    'id: ' + state.meeting.id,
+    'type: ' + state.meeting.type,
+    'project_id: ' + (project.id || 'P-XXXX'),
+    'moderator: producer',
+    'participants: [' + participants.join(', ') + ']',
+    'status: ' + (closed ? 'closed' : 'open'),
+    '```', ''
+  ];
+  if (state.agenda.items.length) {
+    out.push('## Повестка', '');
+    state.agenda.items.forEach(function (it) {
+      out.push(it.n + '. ' + it.text + (it.status === 'deferred' ? ' — перенесён' : ''));
+    });
+    out.push('');
+  }
+  out.push('## Решения');
+  state.decisions.forEach(function (d) {
+    out.push('- **' + d.text + '** — владелец: ' + ownerLabel(d.owner) + (d.due ? ', срок ' + d.due : '') + (d.status === 'vetoed' ? ' (наложено вето человека — решение отменено)' : ''));
+  });
+  out.push('', '## Задачи');
+  state.tasks.forEach(function (t) {
+    out.push('- ' + t.id + ' → ' + ownerLabel(t.owner) + ': ' + t.title + ' (приёмка: ' + t.acceptance + '; статус: ' + (STATUS_NAMES[t.status] || t.status) + ')');
+  });
+  out.push('', '## Отчёты');
+  state.log.filter(function (item) { return item.kind === 'report'; }).forEach(function (r) {
+    out.push('- **' + ownerLabel(r.role) + '**: сделано: ' + r.done + '; далее: ' + r.next + '; блокеры: ' + r.blockers);
+  });
+  if ((state.queue || []).length) {
+    const byStatus = function (st) { return state.queue.filter(function (m) { return (m.status || 'pending') === st; }).length; };
+    out.push('', '## Очередь сообщений');
+    out.push('- Всего сообщений: ' + state.queue.length + ' (передано: ' + byStatus('routed') + ', закрыто: ' + byStatus('done') + ', ожидает: ' + byStatus('pending') + ')');
+    state.queue.slice().reverse().slice(0, 10).forEach(function (m) {
+      const from = m.from && m.from.slug === 'human' ? 'человек' : ownerLabel(m.from || { slug: 'role', layer: m.from ? m.from.layer : 2 });
+      out.push('- ' + m.id + ' · ' + from + ': ' + m.text + ' (' + (m.status || 'pending') + ')');
+    });
+  }
+  if (closed) {
+    out.push('', '## Итог', '**' + (state.summary || 'Совещание ' + state.meeting.id + ' закрыто, решения и задачи зафиксированы') + '** — совещание закрыто ' + state.closed + '.');
+  }
+  return out.join('\n') + '\n';
+}
+
+function openExport() {
+  const name = state.meeting.id + '-' + state.meeting.type;
+  const md = exportMarkdown();
+  const js = JSON.stringify(state, null, 2);
+  let tab = 'md';
+  const m = openModal('<div class="modal-head"><h3>Протокол ' + esc(state.meeting.id) + '</h3>' +
+    '<button class="icon-btn" type="button" data-close aria-label="Закрыть">' + icon('x') + '</button></div>' +
+    '<div class="modal-body"><p class="muted">Markdown-протокол — черновик для ИИ: он переносит решения, задачи и отчёты в репозиторий студии командами tools/meeting.py. JSON — полное состояние совещания для возобновления.</p>' +
+    '<div class="seg" role="group" aria-label="Формат экспорта"><button type="button" class="on" data-exp="md">Протокол (Markdown)</button><button type="button" data-exp="js">Состояние (JSON)</button></div>' +
+    '<pre id="expPre" style="margin-top:12px"></pre></div>' +
+    '<div class="modal-foot"><button class="btn" type="button" data-close>Закрыть</button>' +
+    '<button class="btn" type="button" id="expCopy">' + icon('copy') + 'Копировать</button>' +
+    '<button class="btn btn-primary" type="button" id="expSave">' + icon('download') + 'Скачать</button></div>');
+  const pre = m.node.querySelector('#expPre');
+  const show = function () { pre.textContent = tab === 'md' ? md : js; };
+  show();
+  m.node.querySelectorAll('[data-exp]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      tab = b.dataset.exp;
+      m.node.querySelectorAll('[data-exp]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      show();
+    });
+  });
+  m.node.querySelector('#expCopy').addEventListener('click', function () {
+    copyText(tab === 'md' ? md : js).then(function (ok) { toast(ok ? 'Скопировано' : 'Не удалось скопировать — выделите текст вручную', ok ? 'ok' : 'err'); });
+  });
+  m.node.querySelector('#expSave').addEventListener('click', function () {
+    download(tab === 'md' ? name + '.md' : name + '.json', tab === 'md' ? md : js);
+  });
+}
+
+function importDialog() {
+  const m = openModal('<div class="modal-head"><h3>Импорт состояния совещания</h3><button class="icon-btn" type="button" data-close aria-label="Закрыть">' + icon('x') + '</button></div>' +
+    '<div class="modal-body"><p class="muted">Вставьте JSON состояния (экспорт «Состояние (JSON)»). Текущее совещание будет заменено.</p>' +
+    '<textarea id="impText" style="width:100%;min-height:180px;font:12px/1.5 var(--mono);border:1px solid var(--line-2);border-radius:10px;padding:10px;background:var(--surface-3)" aria-label="JSON состояния"></textarea></div>' +
+    '<div class="modal-foot"><button class="btn" type="button" data-close>Отмена</button><button class="btn btn-primary" type="button" id="impRun">Импортировать</button></div>');
+  m.node.querySelector('#impRun').addEventListener('click', function () {
+    const parsed = parsePacket(m.node.querySelector('#impText').value);
+    if (parsed.error || !parsed.packet || parsed.packet.schema !== 'zai-meeting-state/1' || !Array.isArray(parsed.packet.log)) {
+      toast('Это не состояние совещания: ожидался JSON с schema «zai-meeting-state/1».', 'err');
+      return;
+    }
+    state = parsed.packet;
+    m.close();
+    save();
+    rebuildTranscript();
+    renderAll();
+    toast('Состояние совещания восстановлено.', 'ok');
+  });
+}
+
+function requestRoleDialog() {
+  const seated = seatedKeys();
+  const options = Object.keys(L2).filter(function (slug) { return seated.indexOf('2:' + slug) < 0; })
+    .map(function (slug) { return '<option value="' + slug + '">' + esc(L2[slug][0]) + ' — зона ' + esc(L2[slug][1]) + '</option>'; }).join('');
+  const m = openModal('<div class="modal-head"><h3>Запросить роль у отдела кадров</h3><button class="icon-btn" type="button" data-close aria-label="Закрыть">' + icon('x') + '</button></div>' +
+    '<div class="modal-body"><p class="muted">Запрос уйдёт продюсеру и отделу кадров сообщением раунда. Роль подключается после вашего решения по кандидату.</p>' +
+    '<div class="field"><label for="rrRole">Роль из каталога студии</label><select id="rrRole">' + options + '</select></div>' +
+    '<div class="field" style="margin-top:10px"><label for="rrWhy">Почему нужна роль</label><input id="rrWhy" type="text" maxlength="200" placeholder="Например: задача на статистику за неделю без исполнителя"></div></div>' +
+    '<div class="modal-foot"><button class="btn" type="button" data-close>Отмена</button><button class="btn btn-primary" type="button" id="rrSend">Отправить запрос</button></div>', 'small');
+  m.node.querySelector('#rrSend').addEventListener('click', function () {
+    const slug = m.node.querySelector('#rrRole').value;
+    const why = m.node.querySelector('#rrWhy').value.trim() || 'задача без исполнителя';
+    m.close();
+    humanAction({ type: 'message', to: '2:hr-department', text: 'Запросить роль «' + L2[slug][0] + '» (зона ' + L2[slug][1] + '): ' + why });
+  });
+}
+
+function closeDialog() {
+  const m = openModal('<div class="modal-head"><h3>Закрыть совещание</h3><button class="icon-btn" type="button" data-close aria-label="Закрыть">' + icon('x') + '</button></div>' +
+    '<div class="modal-body"><p class="muted">Подпись человека закрывает совещание. Незакрытые пункты повестки переносятся решением продюсера.</p>' +
+    '<div class="field"><label for="closeSum">Итог одним предложением</label><input id="closeSum" type="text" maxlength="240" placeholder="Например: кикофф проведён, бриф и архитектура утверждены, 4 задачи в работе"></div></div>' +
+    '<div class="modal-foot"><button class="btn" type="button" data-close>Отмена</button><button class="btn btn-primary" type="button" id="closeRun">Подписать и закрыть</button></div>', 'small');
+  m.node.querySelector('#closeRun').addEventListener('click', function () {
+    const text = m.node.querySelector('#closeSum').value.trim();
+    m.close();
+    humanAction({ type: 'close', text: text });
+  });
+}
+
+function menuDialog() {
+  const m = openModal('<div class="modal-head"><h3>Меню совещания</h3><button class="icon-btn" type="button" data-close aria-label="Закрыть">' + icon('x') + '</button></div>' +
+    '<div class="modal-body"><div class="panel-actions" style="margin-top:0">' +
+    '<button class="btn" type="button" data-menu="export">' + icon('download') + 'Экспорт протокола</button>' +
+    '<button class="btn" type="button" data-menu="import">' + icon('copy') + 'Импорт состояния</button>' +
+    '<button class="btn" type="button" data-menu="help">' + icon('help') + 'Как это работает</button>' +
+    '<button class="btn" type="button" data-menu="launch">' + icon('panel') + 'К списку совещаний</button>' +
+    '<button class="btn btn-danger" type="button" data-menu="reset">' + icon('refresh') + 'Начать заново</button>' +
+    '</div></div>', 'small');
+  m.node.querySelectorAll('[data-menu]').forEach(function (b) {
+    b.addEventListener('click', function () { m.close(); runMenu(b.dataset.menu); });
+  });
+}
+
+async function runMenu(name) {
+  if (name === 'export') { openExport(); }
+  if (name === 'import') { importDialog(); }
+  if (name === 'help') { helpDialog(); }
+  if (name === 'launch') { showLaunch(); }
+  if (name === 'reset') {
+    if (!(await confirmDialog('Текущее совещание будет удалено вместе с историей. Начать заново?'))) { return; }
+    try { localStorage.removeItem(storeKey()); } catch (err) { /* хранилище недоступно */ }
+    playing = false;
+    startMeeting(launchConfig || manualConfig());
+  }
+}
+
+function schemeSvg() {
+  const box = function (x, title, sub) {
+    return '<rect class="s-box" x="' + x + '" y="62" width="140" height="86" rx="14"/>' +
+      '<text class="s-title" x="' + (x + 70) + '" y="96" text-anchor="middle" font-size="14">' + title + '</text>' +
+      '<text x="' + (x + 70) + '" y="118" text-anchor="middle" font-size="11.5">' + sub + '</text>';
+  };
+  const arrow = function (x1, x2, label) {
+    const mid = (x1 + x2) / 2;
+    return '<path class="s-arrow" stroke-width="1.6" marker-end="url(#s-arr)" d="M' + x1 + ' 96H' + (x2 - 4) + '"/>' +
+      '<text x="' + mid + '" y="52" text-anchor="middle" font-size="11">' + label + '</text>';
+  };
+  return '<svg class="scheme" viewBox="0 0 660 160" role="img" aria-label="Схема: человек, очередь, интерфейс, чат с ИИ, роли студии и репозиторий">' +
+    '<defs><marker id="s-arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="s-head" d="M0 0 8 4 0 8z"/></marker></defs>' +
+    box(8, 'Вы', 'пишете когда угодно') +
+    arrow(150, 172, 'в очередь') +
+    box(174, 'Очередь', 'человек и роли → координатор') +
+    arrow(316, 338, 'раунд') +
+    box(340, 'Чат с ИИ', 'роли отвечают пакетом') +
+    arrow(482, 504, 'действия') +
+    box(506, 'Студия', 'кадры, задачи, протокол') +
+    '<path class="s-arrow" stroke-width="1.4" stroke-dasharray="4 3" d="M244 148V104" marker-end="url(#s-arr)"/>' +
+    '<text x="252" y="144" font-size="10.5">в зал и на доску</text>' +
+    '<text x="186" y="152" font-size="10.5">интерфейс: зал · повестка · доска</text></svg>';
+}
+
+function helpDialog() {
+  const m = openModal('<div class="modal-head"><h3>Как работает совещание</h3><button class="icon-btn" type="button" data-close aria-label="Закрыть">' + icon('x') + '</button></div>' +
+    '<div class="modal-body">' + schemeSvg() +
+    '<p style="margin-top:12px"><b>1. Запуск.</b> Команда в чате «Запусти совещание по проекту …» собирает зал: для нового проекта — роли слоя 1 (владелец продукта, архитектор, критик, генератор идей, инженер по качеству, HR платформы, координатор потока) и ядро студии (продюсер, отдел кадров). Интерфейс открывается в ожидании вашего первого сообщения.</p>' +
+    '<p><b>2. Очередь и раунды.</b> Писать можно в любой момент — и вам, и ролям: очередь двусторонняя. Пока роли отвечают, ваши сообщения копятся в очереди (кнопка «＋» кладёт в очередь и в тишине — так можно накопить несколько мыслей и передать одним пакетом); роли тоже отправляют сообщения в очередь, если адресат занят. Координатор потока — зарегистрированная роль платформы — передаёт всё в порядке поступления, статусы видны в панели «Очередь» и точками в зале (формирует ответ / ответила). Ваше действие (сообщение, утверждение повестки, решение по кандидату, вето) образует раунд. Роли отвечают репликами из четырёх блоков — Статус, Факт, Задача, Запрос — и говорят только по своей зоне.</p>' +
+    '<p><b>3. Кадры.</b> Если задаче нужна зона, которой нет в зале, отдел кадров предлагает роль. Вы подключаете или отклоняете кандидата; подключённая роль проходит Академию и садится в зал.</p>' +
+    '<p><b>4. Реализация параллельно.</b> Решения превращаются в задачи на доске. Исполнители отчитываются прогрессом с подтверждением — файлами, тестами, цифрами.</p>' +
+    '<p><b>5. Мост к ИИ.</b> Страница не вызывает модель сама: на сервере моста раунды уходят ИИ-оператору автоматически, ответы ролей появляются в окне сами (онлайн-режим). Совещание, созданное прямо в окне, подключается к мосту при создании. Если страница открыта не с сервера моста, работает режим ручной передачи: пакет раунда копируется в чат, ответный пакет вставляется обратно. Сообщения, написанные пока раунд в полёте, копятся в очереди и уходят следующим раундом. В демо-режиме отвечает встроенный сценарий, а не модель.</p>' +
+    '<p><b>6. Закрытие.</b> Все пункты повестки закрываются решением или задачей, вы подписываете итог — интерфейс готовит протокол Markdown для переноса в репозиторий студии.</p>' +
+    '</div><div class="modal-foot"><button class="btn btn-primary" type="button" data-close>Понятно</button></div>');
+  return m;
+}
+
+/* ========== 9. Запуск и обработчики ========== */
+let launchConfig = null;
+
+function applyTheme() {
+  let theme = null;
+  try { theme = localStorage.getItem(THEME_KEY); } catch (err) { /* хранилище недоступно */ }
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  document.documentElement.dataset.theme = theme;
+  $('btnTheme').innerHTML = icon(theme === 'dark' ? 'sun' : 'moon');
+}
+
+function switchTab(id) {
+  activeTab = id;
+  renderPanel();
+}
+
+function setView(view) {
+  if (view === 'panel') {
+    document.body.classList.add('panel-open');
+    return;
+  }
+  document.body.classList.remove('panel-open');
+  document.body.dataset.view = view;
+  renderMobnav();
+  if (view === 'stage') { scrollTranscript(true); }
+}
+
+function sendMessage() {
+  const field = $('msg');
+  humanAction({ type: 'message', text: field.value, to: $('to').value });
+  field.value = '';
+  field.style.height = '40px';
+}
+
+/* «＋» — поставить сообщение в очередь, не отправляя раунд: набрать несколько мыслей и передать одним пакетом. */
+function enqueueMessage() {
+  const field = $('msg');
+  const text = String(field.value || '').trim();
+  if (!text) { toast('Сначала напишите сообщение.'); return; }
+  if (!state || state.stage === 'closed') { toast('Совещание закрыто — очередь не нужна.'); return; }
+  queueAction({ type: 'message', text: text, to: $('to').value });
+  field.value = '';
+  field.style.height = '40px';
+  field.focus();
+}
+
+function closeMeeting() {
+  if (state.stage === 'closed') { toast('Совещание уже закрыто.'); return; }
+  closeDialog();
+}
+
+function runAction(button) {
+  const act = button.dataset.act;
+  const data = button.dataset;
+  if (act === 'approve-agenda') { humanAction({ type: 'approve_agenda' }); }
+  if (act === 'approve-hr') { humanAction({ type: 'approve_hr', ref: data.ref }); }
+  if (act === 'decline-hr') { humanAction({ type: 'decline_hr', ref: data.ref }); }
+  if (act === 'approve-decision') { humanAction({ type: 'approve_decision', ref: data.id }); }
+  if (act === 'veto-decision') { humanAction({ type: 'veto_decision', ref: data.id }); }
+  if (act === 'restore-item') {
+    const item = state.agenda.items.find(function (it) { return it.n === Number(data.n); });
+    if (item) { item.status = 'open'; save(); renderAll(); }
+  }
+  if (act === 'add-item') {
+    const n = state.agenda.items.reduce(function (max, it) { return Math.max(max, it.n); }, 0) + 1;
+    state.agenda.items.push({ n: n, text: 'Новый пункт повестки', roles: [], status: 'open' });
+    renderPanel();
+    const input = $('panelBody').querySelector('input[data-n="' + n + '"]');
+    if (input) { input.focus(); input.select(); }
+  }
+  if (act === 'del-item') {
+    state.agenda.items = state.agenda.items.filter(function (it) { return it.n !== Number(data.n); });
+    save();
+    renderPanel();
+  }
+  if (act === 'toggle-role') {
+    const item = state.agenda.items.find(function (it) { return it.n === Number(data.n); });
+    if (item) {
+      const idx = item.roles.findIndex(function (r) { return keyOf(r) === data.key; });
+      if (idx >= 0) { item.roles.splice(idx, 1); } else { item.roles.push(roleRef(data.key)); }
+      save();
+      renderPanel();
+    }
+  }
+  if (act === 'request-role') { requestRoleDialog(); }
+  if (act === 'resume') {
+    let cfg = launchConfig;
+    let stored = null;
+    if (data.key !== (launchConfig ? STORE_PREFIX + launchConfig.meeting.id + ':' + launchConfig.project.name : '')) {
+      try { stored = JSON.parse(localStorage.getItem(data.key) || 'null'); } catch (err) { stored = null; }
+      if (!stored || stored.schema !== 'zai-meeting-state/1') { renderResume(); toast('Сохранение не читается — оно удалено.'); return; }
+      cfg = {
+        kind: 'launch',
+        meeting: stored.meeting,
+        project: stored.project,
+        mode: stored.mode,
+        participants: stored.participants.map(function (p) { return { slug: p.slug, layer: p.layer }; })
+      };
+    }
+    startMeeting(cfg);
+  }
+  if (act === 'drop-save') {
+    try { localStorage.removeItem(data.key); } catch (err) { /* хранилище недоступно */ }
+    renderResume();
+  }
+  if (act === 'drop-queued') {
+    state.queue = state.queue.filter(function (m) { return m.id !== data.id; });
+    save();
+    renderAll();
+  }
+  if (act === 'copy-request' && state.pending) {
+    copyText(JSON.stringify(state.pending)).then(function (ok) { toast(ok ? 'Пакет раунда ' + state.pending.round + ' скопирован — вставьте его в чат ИИ.' : 'Не удалось скопировать — выделите текст пакета вручную', ok ? 'ok' : 'err'); });
+  }
+  if (act === 'goto-bridge') { switchTab('bridge'); setView('panel'); }
+  if (act === 'apply-response') {
+    const field = $('respText');
+    const parsed = parsePacket(field ? field.value : state.respDraft);
+    if (parsed.error) { toast(parsed.error, 'err'); return; }
+    applyResponse(parsed.packet, false);
+  }
+  if (act === 'paste-response') {
+    if (!navigator.clipboard || !navigator.clipboard.readText) { toast('Чтение буфера недоступно — вставьте пакет в поле вручную.'); return; }
+    navigator.clipboard.readText().then(function (text) {
+      state.respDraft = text;
+      switchTab('bridge');
+      $('respText').value = text;
+    }).catch(function () { toast('Нет доступа к буферу — вставьте пакет в поле вручную.'); });
+  }
+  if (act === 'set-mode') {
+    state.mode = data.mode;
+    state.pending = null;
+    save();
+    renderAll();
+    toast(data.mode === 'demo' ? 'Демо-режим: отвечает встроенный сценарий, а не модель.' : 'Режим моста: пакет раунда нужно передать в чат ИИ.', data.mode === 'demo' ? 'err' : 'ok');
+  }
+  if (act === 'skip') { skipPlayback = true; }
+  if (act === 'net-retry' && state && state.pending) { netSendRound(state.pending); }
+  if (act === 'close') { closeMeeting(); }
+  if (act.indexOf('say:') === 0) {
+    $('msg').value = act.slice(4);
+    sendMessage();
+  }
+}
+
+function manualConfig() {
+  const isNew = $('lfNew').checked;
+  const team = isNew ? KICKOFF_L1.map(function (slug) { return { slug: slug, layer: 1 }; }) : ['business-analyst', 'system-architect', 'frontend-developer', 'backend-developer', 'qa-engineer'].map(function (slug) { return { slug: slug, layer: 2 }; });
+  return {
+    kind: 'launch',
+    meeting: { id: 'M-0000', type: $('lfType').value },
+    project: { id: null, name: $('lfName').value.trim() || 'Проект без названия', new: isNew, profile: $('lfProfile').value, lifecycle_stage: isNew ? 'intake' : 'development' },
+    mode: netToken() ? 'online' : 'bridge',
+    participants: team.concat(CORE_L2.map(function (slug) { return { slug: slug, layer: 2 }; }))
+  };
+}
+
+function demoConfig() {
+  return {
+    kind: 'launch',
+    meeting: { id: 'M-0000', type: 'kickoff' },
+    project: { id: null, name: 'Трекер привычек', new: true, profile: 'M', lifecycle_stage: 'intake' },
+    mode: 'demo',
+    participants: KICKOFF_L1.map(function (slug) { return { slug: slug, layer: 1 }; }).concat(CORE_L2.map(function (slug) { return { slug: slug, layer: 2 }; }))
+  };
+}
+
+function readLaunchConfig() {
+  const node = $('meeting-launch');
+  if (!node) { return null; }
+  let cfg = null;
+  try { cfg = JSON.parse(node.textContent || 'null'); } catch (err) { return null; }
+  if (!cfg || cfg.kind !== 'launch' || !cfg.meeting || !cfg.meeting.id || !cfg.project || !cfg.project.name) { return null; }
+  if (!Array.isArray(cfg.participants) || !cfg.participants.length) { return null; }
+  return cfg;
+}
+
+function startMeeting(cfg) {
+  const fresh = newState(cfg);
+  const key = STORE_PREFIX + fresh.meeting.id + ':' + fresh.project.name;
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(key) || 'null'); } catch (err) { /* повреждённое хранилище игнорируем */ }
+  /* Онлайн-мост: файл правды на сервере главнее локального сохранения — окно могли открыть на другом устройстве. */
+  if (NET.serverState && (!stored || (NET.serverState.updated || 0) >= (stored.updated || 0))) { stored = NET.serverState; }
+  restored = !!(stored && stored.schema === 'zai-meeting-state/1' && Array.isArray(stored.log));
+  state = restored ? stored : fresh;
+  if (!Array.isArray(state.queue)) { state.queue = []; }   /* сохранения версии до 1.1.0 — очереди ещё не было */
+  if (!state.qid) { state.qid = 0; }
+  if (!state.roleStatus) { state.roleStatus = {}; }
+  /* Файл правды мог прийти неполным (старое сохранение, чужое окно): добираем недостающие поля. */
+  if (!Array.isArray(state.hr)) { state.hr = []; }
+  if (!Array.isArray(state.log)) { state.log = []; }
+  if (!Array.isArray(state.transcript)) { state.transcript = []; }
+  if (!Array.isArray(state.decisions)) { state.decisions = []; }
+  if (!Array.isArray(state.tasks)) { state.tasks = []; }
+  if (!Array.isArray(state.participants)) { state.participants = fresh.participants; }
+  if (!state.meeting) { state.meeting = fresh.meeting; }
+  if (!state.project) { state.project = fresh.project; }
+  if (!state.agenda || !Array.isArray(state.agenda.items)) { state.agenda = { status: 'none', items: [] }; }
+  /* Сохранения v1.1.0: элементы очереди без номеров и отправителя — приводим к формату 1.2.0. */
+  state.queue = state.queue.map(function (m, i) {
+    if (m && m.id && m.from) { return m; }
+    return { id: 'Q-' + (i + 1), from: { slug: 'human' }, to: null, text: String(m.text || ''), added_round: state.round || 1, status: 'pending' };
+  });
+  state.qid = Math.max(state.qid, state.queue.length);
+  playing = false;
+  activeTab = 'agenda';
+  document.body.dataset.view = 'stage';
+  document.body.classList.remove('panel-open');
+  $('launchView').hidden = true;
+  $('app').hidden = false;
+  if (restored) {
+    rebuildTranscript();
+    toast('Совещание восстановлено после перезагрузки.');
+  } else {
+    $('transcript').innerHTML = '';
+    $('transcript').appendChild(emptyNode());
+  }
+  save();
+  renderAll();
+  scrollTranscript(true);
+  netStart();
+  netMaybeAdopt();
+  if (window.innerWidth > 740) { $('msg').focus(); }
+}
+
+function init() {
+  const dead = $('jsDead');
+  if (dead && dead.parentNode) { dead.parentNode.removeChild(dead); }
+  applyTheme();
+  $('btnHelp').innerHTML = icon('help');
+  $('btnPanel').innerHTML = icon('panel');
+  $('btnMenu').innerHTML = icon('menu');
+  $('lfType').innerHTML = Object.keys(MEETING_TYPES).map(function (t) { return '<option value="' + t + '">' + esc(MEETING_TYPES[t]) + '</option>'; }).join('');
+  $('launchScheme').innerHTML = schemeSvg();
+
+  launchConfig = readLaunchConfig();
+
+  /* GitHub Pages: ссылку с ?t= или #t= приводим к обычному адресу /m/{токен}.
+     Адрес моста запоминаем до смены строки — иначе ?bridge= пропадёт из адреса. */
+  if (netToken() && pagesBasePath()) {
+    netResolveBase().then(function () {
+      try { history.replaceState(null, '', pagesBasePath() + '/m/' + netToken()); } catch (err) { /* адрес без токена — окно всё равно онлайн */ }
+    });
+  }
+
+  /* Онлайн-мост: ссылка с токеном заменяет вшитый пакет запуска — конфиг и файл правды приходят с сервера. */
+  if (!launchConfig && netToken()) {
+    netLaunch().then(function (cfg) {
+      if (cfg) {
+        launchConfig = cfg;
+        try { startMeeting(cfg); } catch (err) { showFatal('Совещание не открылось', err); }
+      } else {
+        toast('Не удалось получить совещание по ссылке: она устарела или сервер моста недоступен.', 'err');
+      }
+    });
+  }
+
+  /* Окно, открытое без ссылки-токена: последнее локальное совещание с несостоявшейся отправкой
+     (mode bridge, есть пакет раунда или очередь сообщений) поднимается само и подключается
+     к мосту — написанные ранее сообщения доходят до ИИ без ручной пересылки. */
+  if (!launchConfig && !netToken()) {
+    const orphan = savedMeetings().filter(function (m) {
+      const d = m.data;
+      if (d.mode !== 'bridge' || d.stage === 'closed') { return false; }
+      const fresh = (d.updated || d.started || 0) > Date.now() - 7 * 24 * 3600 * 1000;
+      const unsent = !!d.pending || (Array.isArray(d.queue) && d.queue.some(function (q) { return q.status === 'pending'; }));
+      return fresh && unsent;
+    })[0];
+    if (orphan) {
+      const cfg = {
+        kind: 'launch',
+        meeting: orphan.data.meeting,
+        project: orphan.data.project,
+        mode: 'online',
+        participants: orphan.data.participants.map(function (p) { return { slug: p.slug, layer: p.layer }; })
+      };
+      try { startMeeting(cfg); } catch (err) { showFatal('Совещание не открылось', err); }
+    }
+  }
+
+  $('launchForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!$('lfName').value.trim()) { $('lfName').focus(); toast('Укажите название проекта.', 'err'); return; }
+    const cfg = manualConfig();
+    launchConfig = null;
+    startMeeting(cfg);
+  });
+  $('lfDemo').addEventListener('click', function () { startMeeting(demoConfig()); });
+  $('btnTheme').addEventListener('click', function () {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, next); } catch (err) { /* хранилище недоступно */ }
+    document.documentElement.dataset.theme = next;
+    $('btnTheme').innerHTML = icon(next === 'dark' ? 'sun' : 'moon');
+  });
+  $('btnHelp').addEventListener('click', helpDialog);
+  $('btnMenu').addEventListener('click', menuDialog);
+  $('btnPanel').addEventListener('click', function () { setView('panel'); switchTab('bridge'); });
+  $('backdrop').addEventListener('click', function () { setView('stage'); });
+  $('send').addEventListener('click', sendMessage);
+  $('enqueue').addEventListener('click', enqueueMessage);
+  $('msg').addEventListener('input', function () { this.style.height = '40px'; this.style.height = Math.min(this.scrollHeight, 132) + 'px'; });
+  $('msg').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  document.addEventListener('click', function (e) {
+    const tabBtn = e.target.closest('[data-tab]');
+    if (tabBtn) { switchTab(tabBtn.dataset.tab); return; }
+    const viewBtn = e.target.closest('#mobnav [data-view]');
+    if (viewBtn) { setView(viewBtn.dataset.view); return; }
+    const say = e.target.closest('[data-say]');
+    if (say) { $('msg').value = say.dataset.say; sendMessage(); return; }
+    const actBtn = e.target.closest('[data-act]');
+    if (actBtn) { runAction(actBtn); }
+  });
+  document.addEventListener('input', function (e) {
+    const field = e.target;
+    if (field.dataset && field.dataset.edit === 'text') {
+      const item = state && state.agenda.items.find(function (it) { return it.n === Number(field.dataset.n); });
+      if (item) { item.text = field.value; save(); }
+    }
+    if (field.id === 'respText' && state) { state.respDraft = field.value; }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'tplSel' && e.target.value) {
+      state.agenda.items = AGENDA_TEMPLATES[e.target.value].map(function (tpl, i) {
+        return { n: i + 1, text: tpl.text, roles: tpl.roles.map(function (r) { return { slug: r[0], layer: r[1] }; }), status: 'open' };
+      });
+      save();
+      renderPanel();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      const top = $('modals').lastElementChild;
+      if (top) { top.remove(); }
+      else if (document.body.classList.contains('panel-open')) { setView('stage'); }
+    }
+  });
+  document.addEventListener('paste', function (e) {
+    if (!state || e.target.id === 'respText' || e.target.closest('#impText')) { return; }
+    const text = e.clipboardData ? e.clipboardData.getData('text') : '';
+    const parsed = parsePacket(text);
+    if (parsed.packet && parsed.packet.kind === 'response') {
+      state.respDraft = text;
+      switchTab('bridge');
+      setView('panel');
+      $('respText').value = text;
+      toast('Найден пакет ответа ИИ — нажмите «Применить ответ».');
+    }
+  });
+
+  /* Стартуем последним: все слушатели уже висят, кнопки живы даже при ошибке старта. */
+  if (launchConfig) {
+    try { startMeeting(launchConfig); } catch (err) { showFatal('Совещание не открылось', err); }
+  }
+  try { renderResume(); } catch (err) { /* список сохранений не критичен */ }
+}
+
+try { init(); } catch (err) { showFatal('Запуск интерфейса', err); }
+</script>
+</body>
+</html>
