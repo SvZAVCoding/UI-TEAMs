@@ -8,13 +8,17 @@ CLI для команды «Запусти совещание по проект�
 как роли (say), синхронизирует файлы правды в песочницу и GitHub (sync-truth), восстанавливает
 совещание после разрыва сессии (restore, в том числе из GitHub). Конфиг: scripts/.meeting_online.json.
 
-ссылку окну отдаёт /m/{токен} — обычный URL без хэша (ранее …/#t={токен}). Конфиг: scripts/.meeting_online.json.
+С 1.5.0 интерфейс «Совещание» публикуется на GitHub Pages, поэтому ссылка окна — обычный
+адрес вида https://svzavcoding.github.io/UI-TEAMs/m/{токен} (без хэша; регистр важен).
+Сервер моста остаётся на раннере: его публичный адрес передаётся в ссылке параметром
+?bridge= (или публикуется в docs/bridge.json на Pages). Команда launch печатает обе
+ссылки — рабочую с ?bridge= и чистую.
 
 Коды выхода wait: 0 — совещание закрыто; 10 — есть раунды; 5 — окно закрыли (heartbeat угас);
 4 — окно так и не открыли; 124 — таймаут ожидания.
 
-Version: 1.4.1
-Updated: 2026-12-10
+Version: 1.5.0
+Updated: 2026-12-11
 """
 import argparse
 import datetime as dt
@@ -23,11 +27,13 @@ import secrets
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 ROOT = Path('/home/z/my-project')
 CONFIG_PATH = ROOT / 'scripts/.meeting_online.json'
+PAGES_DEFAULT = 'https://svzavcoding.github.io/UI-TEAMs'
 
 KICKOFF_L1 = ['product-owner', 'architect', 'critic', 'idea-generator', 'qa-engineer', 'ops-hr', 'flow-coordinator']
 CORE_L2 = ['producer', 'hr-department']
@@ -103,14 +109,37 @@ def build_launch(project, meeting_id, mtype, profile, is_new, mode='online'):
     }
 
 
+def pages_links(token, cfg, bridge=None, pages=None):
+    """Ссылка окна на GitHub Pages: рабочая (с адресом моста) и чистая.
+
+    Args:
+        token: Токен совещания.
+        cfg: Конфиг моста (ключи pages, bridge_public).
+        bridge: Публичный адрес сервера моста; None — берётся из конфига.
+        pages: Базовый URL GitHub Pages; None — берётся из конфига или PAGES_DEFAULT.
+
+    Returns:
+        Кортеж (рабочая ссылка с ?bridge=, чистая ссылка /m/{токен}).
+        Если адрес моста не задан, обе ссылки совпадают с чистой.
+    """
+    base = (pages or cfg.get('pages') or PAGES_DEFAULT).rstrip('/')
+    clean = base + '/m/' + token
+    public = (bridge or cfg.get('bridge_public') or '').rstrip('/')
+    if public:
+        return clean + '?bridge=' + urllib.parse.quote(public, safe=''), clean
+    return clean, clean
+
+
 def cmd_launch(args, cfg):
     launch = build_launch(args.project, args.meeting_id, args.type, args.profile, not args.existing)
     token = args.token or secrets.token_urlsafe(12)
     res = agent(cfg, '/api/agent/launch', {'launch': launch, 'token': token})
     cfg.update({'token': res['token'], 'project': args.project, 'meeting_id': args.meeting_id})
     save_config(cfg)
-    link = cfg['site'].rstrip('/') + '/m/' + res['token']
-    print(json.dumps({'ok': True, 'url': link, 'token': res['token'], 'launch': launch}, ensure_ascii=False, indent=2))
+    link, clean = pages_links(res['token'], cfg, args.bridge, args.pages)
+    print(json.dumps({'ok': True, 'url': link, 'url_clean': clean, 'token': res['token'],
+                      'bridge': args.bridge or cfg.get('bridge_public'), 'launch': launch},
+                     ensure_ascii=False, indent=2))
     return 0
 
 
@@ -311,7 +340,8 @@ def cmd_restore(args, cfg):
     if args.token:
         cfg.update({'token': res['token']})
         save_config(cfg)
-    print(json.dumps({'ok': True, 'url': cfg['site'].rstrip('/') + '/m/' + res['token'], 'token': res['token'], 'status': res['status']}, ensure_ascii=False, indent=2))
+    link, clean = pages_links(res['token'], cfg, args.bridge, args.pages)
+    print(json.dumps({'ok': True, 'url': link, 'url_clean': clean, 'token': res['token'], 'status': res['status']}, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -326,6 +356,8 @@ def main():
     p.add_argument('--profile', default='M', choices=['S', 'M', 'L', 'XL'])
     p.add_argument('--existing', action='store_true', help='существующий проект: роли слоя 2 по зонам')
     p.add_argument('--token', default=None)
+    p.add_argument('--bridge', default=None, help='публичный адрес сервера моста для ссылки окна (по умолчанию bridge_public из конфига)')
+    p.add_argument('--pages', default=None, help='базовый URL GitHub Pages (по умолчанию из конфига)')
 
     sub.add_parser('status', help='статус совещания')
     sub.add_parser('rounds', help='забрать пакеты раундов (пометить переданными)')
@@ -350,6 +382,8 @@ def main():
     p.add_argument('--repo', default='SvZAVCoding/UI-TEAMs')
     p.add_argument('--branch', default='main', help='ветка с файлами правды (быстрая: meetings/genom-war)')
     p.add_argument('--token', default=None)
+    p.add_argument('--bridge', default=None, help='публичный адрес сервера моста для ссылки окна')
+    p.add_argument('--pages', default=None, help='базовый URL GitHub Pages')
 
     args = parser.parse_args()
     cfg = load_config()
