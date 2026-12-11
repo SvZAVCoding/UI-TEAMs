@@ -48,7 +48,7 @@
       "to": null,
       "text": "id у совещаний у всех один M-0000",
       "added_round": 4,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-6",
@@ -58,7 +58,7 @@
       "to": null,
       "text": "Окно чата невидно из-за списка очереди.",
       "added_round": 4,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-7",
@@ -68,7 +68,7 @@
       "to": null,
       "text": "Добавь скроллинг всего окна если оно не помещается.",
       "added_round": 4,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-8",
@@ -78,8 +78,8 @@
       "to": null,
       "text": "в браузере не должно чего-то хранится все должно хранится в файлах",
       "added_round": 4,
-      "status": "pending"
+      "status": "routed"
     }
   ],
-  "taken_at": 1796998612446
+  "taken_at": 1796998764295
 }
