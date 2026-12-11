@@ -2,34 +2,46 @@
 """
 Онлайн-мост «Совещание» — инструмент оператора (агента чата).
 
-CLI для команды «Запусти совещание по проекту {имя}»: разворачивает совещание
-на сервере моста (launch), держит цикл ожидания — проверка очереди каждые 10 секунд (wait),
-принимает пакеты раундов человека (rounds), отвечает событиями контракта meeting-packet 1.2.0
-как роли (say), синхронизирует файлы правды в песочницу и GitHub (sync-truth), восстанавливает
-совещание после разрыва сессии (restore, в том числе из GitHub). Конфиг: scripts/.meeting_online.json.
+CLI для команды «Запусти совещание по проекту {имя}»: перед запуском берёт
+актуальные файлы моста (server.mjs, meeting.html) из GitHub, поднимает сервер
+в песочнице чата (порт 3000 — панель Preview), разворачивает совещание (launch),
+держит цикл ожидания (wait), отвечает событиями контракта meeting-packet 1.3.0
+как роли (say), синхронизирует файлы правды и файлы совещания в песочницу и GitHub
+(sync-truth --push), восстанавливает совещание после разрыва сессии (restore,
+в том числе из GitHub). Конфиг: scripts/.meeting_online.json.
 
-С 1.5.1 публичный GitHub Pages выключен: инструмент приватный. Ссылка окна — адрес сервера
-моста /m/{токен} из site конфига (в песочнице это порт 3000 — панель Preview справа от чата;
-запасной вход — раннер с Node LTS). Команды launch и restore печатают эту ссылку.
+С 1.6.0: запуск по умолчанию берёт файлы моста из GitHub (публичный raw,
+токен — если есть в upload/AI token.txt), сервер стартует сам, ссылка на окно
+/m/{токен} открывается в панели Preview. Файлы к сообщениям — до 5 МБ,
+попадают в правду и в GitHub (meetings/{проект}/files/).
 
 Коды выхода wait: 0 — совещание закрыто; 10 — есть раунды; 5 — окно закрыли (heartbeat угас);
 4 — окно так и не открыли; 124 — таймаут ожидания.
 
-Version: 1.5.1
+Version: 1.6.0
 Updated: 2026-12-11
 """
 import argparse
+import base64
 import datetime as dt
 import json
+import os
 import secrets
+import signal
+import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import quote, urlparse
 
 ROOT = Path('/home/z/my-project')
-CONFIG_PATH = ROOT / 'scripts/.meeting_online.json'
+CONFIG_PATH = Path(os.environ.get('MEETING_CONFIG_PATH') or (ROOT / 'scripts/.meeting_online.json'))
+TOKEN_PATH = ROOT / 'upload/AI token.txt'
+DEFAULT_REPO = 'SvZAVCoding/UI-TEAMs'
+DEFAULT_BRANCH = 'main'
+DEFAULT_SITE = 'http://127.0.0.1:3000'
 
 KICKOFF_L1 = ['product-owner', 'architect', 'critic', 'idea-generator', 'qa-engineer', 'ops-hr', 'flow-coordinator']
 CORE_L2 = ['producer', 'hr-department']
@@ -37,12 +49,21 @@ ZONE_L2 = ['business-analyst', 'system-architect', 'frontend-developer', 'backen
 
 
 def load_config():
-    cfg = {}
+    cfg = {
+        'site': DEFAULT_SITE,
+        'repo': DEFAULT_REPO,
+        'branch': DEFAULT_BRANCH,
+        'agent_key': '',
+    }
     if CONFIG_PATH.exists():
         try:
-            cfg = json.loads(CONFIG_PATH.read_text(encoding='utf-8'))
+            cfg.update(json.loads(CONFIG_PATH.read_text(encoding='utf-8')))
         except ValueError:
-            cfg = {}
+            pass
+    cfg.setdefault('site', DEFAULT_SITE)
+    cfg.setdefault('repo', DEFAULT_REPO)
+    cfg.setdefault('branch', DEFAULT_BRANCH)
+    cfg.setdefault('agent_key', '')
     return cfg
 
 
@@ -64,8 +85,14 @@ def api(site, path, payload=None, method=None, agent_key=None, timeout=25):
         return json.loads(resp.read().decode('utf-8'))
 
 
-def agent(cfg, path, payload=None):
-    return api(cfg['site'], path, payload, agent_key=cfg['agent_key'])
+def agent(cfg, path, payload=None, timeout=25):
+    return api(cfg['site'], path, payload, agent_key=cfg['agent_key'], timeout=timeout)
+
+
+def agent_bytes(cfg, path, timeout=60):
+    req = urllib.request.Request(cfg['site'].rstrip('/') + path, headers={'x-agent-key': cfg['agent_key']})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
 
 
 def slug(name):
@@ -90,7 +117,7 @@ def build_launch(project, meeting_id, mtype, profile, is_new, mode='online'):
     participants += [{'slug': s, 'layer': 2} for s in CORE_L2]
     return {
         'contract': 'meeting-packet',
-        'version': '1.2.0',
+        'version': '1.3.0',
         'kind': 'launch',
         'meeting': {'id': meeting_id, 'type': mtype},
         'project': {
@@ -105,78 +132,158 @@ def build_launch(project, meeting_id, mtype, profile, is_new, mode='online'):
     }
 
 
-def cmd_launch(args, cfg):
-    launch = build_launch(args.project, args.meeting_id, args.type, args.profile, not args.existing)
-    token = args.token or secrets.token_urlsafe(12)
-    res = agent(cfg, '/api/agent/launch', {'launch': launch, 'token': token})
-    cfg.update({'token': res['token'], 'project': args.project, 'meeting_id': args.meeting_id})
+# ---------- GitHub: файлы моста и файлы правды ----------
+
+def github_token():
+    try:
+        return TOKEN_PATH.read_text(encoding='utf-8').strip()
+    except OSError:
+        return ''
+
+
+def gh_headers():
+    headers = {'Accept': 'application/vnd.github+json', 'User-Agent': 'zai-ops',
+               'X-GitHub-Api-Version': '2022-11-28'}
+    token = github_token()
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    return headers
+
+
+def gh_get(url, timeout=30):
+    req = urllib.request.Request(url, headers=gh_headers())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read()
+    except urllib.error.HTTPError as err:
+        raise RuntimeError(f'GitHub {err.code} {url}: {err.read().decode("utf-8", "replace")[:200]}') from err
+
+
+def gh_file(repo, branch, path):
+    """Читает файл из ветки через Contents API (без кэша raw CDN).
+
+    Args:
+        repo: owner/repo.
+        branch: ветка.
+        path: путь в репозитории.
+
+    Returns:
+        bytes: содержимое файла.
+
+    Raises:
+        RuntimeError: файл не найден.
+    """
+    status, resp = gh_api(f'/repos/{repo}/contents/{quote(path)}?ref={branch}')
+    if status != 200 or not isinstance(resp, dict):
+        raise RuntimeError(f'GitHub {status} {path}: {resp.get("message") if isinstance(resp, dict) else resp}')
+    return base64.b64decode(resp.get('content', ''))
+
+
+def fetch_assets(repo, branch, dest):
+    """Скачивает server.mjs и meeting.html из GitHub в каталог моста.
+
+    Args:
+        repo: owner/repo.
+        branch: ветка с файлами.
+        dest: каталог online (рядом с meeting_online.py или ui-teams/online).
+
+    Returns:
+        dict: список скачанных файлов и их размер.
+
+    Raises:
+        RuntimeError: файл не скачался или не похож на файл моста.
+    """
+    dest = Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    loaded = []
+    for name, marker in (('server.mjs', 'createServer'), ('meeting.html', 'meeting-launch')):
+        data = gh_file(repo, branch, 'online/' + name)
+        text = data.decode('utf-8', 'replace')
+        if marker not in text:
+            raise RuntimeError(f'{name} из GitHub не похож на файл моста')
+        (dest / name).write_bytes(data)
+        loaded.append({'path': 'online/' + name, 'bytes': len(data)})
+    return {'repo': repo, 'branch': branch, 'assets': loaded, 'dir': str(dest)}
+
+
+def online_dir():
+    here = Path(__file__).resolve().parent
+    if (here / 'server.mjs').exists():
+        return here
+    return ROOT / 'ui-teams' / 'online'
+
+
+def site_port(site):
+    parsed = urlparse(site)
+    return parsed.port or (443 if parsed.scheme == 'https' else 80)
+
+
+def server_healthy(site):
+    try:
+        req = urllib.request.Request(site.rstrip('/') + '/healthz', headers={'User-Agent': 'zai-ops'})
+        with urllib.request.urlopen(req, timeout=2) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
+
+
+def stop_server(cfg):
+    pid = cfg.get('pid')
+    if not pid:
+        return
+    try:
+        os.kill(int(pid), signal.SIGTERM)
+    except (OSError, ValueError):
+        pass
+    cfg.pop('pid', None)
     save_config(cfg)
-    print(json.dumps({'ok': True, 'url': cfg['site'].rstrip('/') + '/m/' + res['token'],
-                      'token': res['token'], 'launch': launch},
-                     ensure_ascii=False, indent=2))
-    return 0
+    time.sleep(0.5)
 
 
-def cmd_status(args, cfg):
-    res = agent(cfg, '/api/agent/status')
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0
+def ensure_server(cfg, restart=False):
+    """Поднимает сервер моста, если он не отвечает; при restart — перезапускает.
 
+    Args:
+        cfg: конфиг (site, agent_key, repo, branch).
+        restart: убить старый процесс и стартовать заново.
 
-def cmd_rounds(args, cfg):
-    res = agent(cfg, '/api/agent/rounds?mark=routed')
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0
-
-
-def cmd_say(args, cfg):
-    text = Path(args.file).read_text(encoding='utf-8') if args.file else sys.stdin.read()
-    packet = json.loads(text)
-    res = agent(cfg, '/api/agent/events', {'packet': packet})
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0
-
-
-def cmd_wait(args, cfg):
-    """Цикл ожидания: проверка совещания каждые args.interval секунд.
-    Выход: 10 — есть раунды человека; 0 — совещание закрыто; 5 — окно закрыли;
-    4 — окно не открывали; 124 — таймаут."""
-    deadline = time.time() + args.timeout
-    first_open_at = None
-    heartbeat_timeout_ms = args.heartbeat_timeout * 1000
-    never_opened_ms = args.never_opened * 1000
-    while True:
-        try:
-            st = agent(cfg, '/api/agent/status')
-        except Exception as err:  # сервер моста недоступен — это не закрытие, пробуем дальше
-            print(json.dumps({'poll_error': str(err)}, ensure_ascii=False), flush=True)
-            if time.time() >= deadline:
-                print(json.dumps({'exit': 'timeout', 'reason': 'server unreachable'}, ensure_ascii=False), flush=True)
-                return 124
-            time.sleep(args.interval)
-            continue
-        if st.get('open') and (st.get('heartbeat_age_ms') is not None or st.get('last_seen_ago_ms') is not None):
-            if first_open_at is None and (st.get('last_seen_ago_ms') is not None):
-                first_open_at = time.time()
-        if st.get('closed_at'):
-            print(json.dumps({'exit': 'closed', 'status': st}, ensure_ascii=False), flush=True)
-            return 0
-        if st.get('pending_rounds'):
-            rounds = agent(cfg, '/api/agent/rounds?mark=routed')
-            print(json.dumps({'exit': 'rounds', 'status': st, 'rounds': rounds['rounds']}, ensure_ascii=False), flush=True)
-            return 10
-        age = st.get('heartbeat_age_ms')
-        left = st.get('left_ago_ms')
-        if age is not None and age > heartbeat_timeout_ms and (left is not None or (st.get('rounds_total') or 0) > 0):
-            print(json.dumps({'exit': 'window-closed', 'status': st}, ensure_ascii=False), flush=True)
-            return 5
-        if age is None and (st.get('last_seen_ago_ms') is not None) and (st.get('last_seen_ago_ms') > never_opened_ms):
-            print(json.dumps({'exit': 'no-window', 'status': st}, ensure_ascii=False), flush=True)
-            return 4
-        if time.time() >= deadline:
-            print(json.dumps({'exit': 'timeout', 'status': st}, ensure_ascii=False), flush=True)
-            return 124
-        time.sleep(args.interval)
+    Returns:
+        bool: сервер отвечает по /healthz.
+    """
+    site = cfg['site'].rstrip('/')
+    if restart:
+        stop_server(cfg)
+    if not restart and server_healthy(site):
+        print(json.dumps({'server': 'reuse', 'site': site}, ensure_ascii=False), flush=True)
+        return True
+    dest = online_dir()
+    if not (dest / 'server.mjs').exists():
+        fetch_assets(cfg.get('repo', DEFAULT_REPO), cfg.get('branch', DEFAULT_BRANCH), dest)
+    if not cfg.get('agent_key'):
+        cfg['agent_key'] = secrets.token_hex(20)
+        save_config(cfg)
+    env = os.environ.copy()
+    env['PORT'] = str(site_port(site))
+    env['AGENT_KEY'] = cfg['agent_key']
+    log_path = ROOT / 'scripts/.meeting_server.log'
+    log = open(log_path, 'ab')
+    proc = subprocess.Popen(['node', 'server.mjs'], cwd=str(dest), env=env,
+                            stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                            start_new_session=True)
+    cfg['pid'] = proc.pid
+    save_config(cfg)
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            break
+        if server_healthy(site):
+            print(json.dumps({'server': 'started', 'site': site, 'pid': proc.pid,
+                              'log': str(log_path)}, ensure_ascii=False), flush=True)
+            return True
+        time.sleep(0.3)
+    print(json.dumps({'error': 'сервер моста не поднялся', 'log': str(log_path),
+                      'pid': proc.pid}, ensure_ascii=False), flush=True)
+    return False
 
 
 def truth_md(snapshot, project_name):
@@ -235,6 +342,12 @@ def truth_md(snapshot, project_name):
             lines.append(f"- **{t.get('id', '—')}** [{t.get('status', 'todo')}] {t.get('title', '')} — исполнитель {owner}, приёмка: {t.get('acceptance', '')}")
     else:
         lines.append('_Пока нет._')
+    files = (snapshot.get('files') or state.get('files') or [])
+    if files:
+        lines.append('')
+        lines.append('## Файлы')
+        for f in files:
+            lines.append(f"- **{f.get('name', 'file')}** ({f.get('id', '—')}, {f.get('size', 0)} Б)")
     return '\n'.join(lines) + '\n'
 
 
@@ -264,9 +377,173 @@ def log_md(snapshot):
         extra = ''
         if kind == 'report':
             extra = f" · сделано: {item.get('done')} · далее: {item.get('next')} · блокеры: {item.get('blockers')}"
+        if item.get('files'):
+            extra += ' · файлы: ' + ', '.join(f.get('name', 'file') for f in item['files'])
         lines.append(f"**[{ts}] {who}:** {text}{extra}")
         lines.append('')
     return '\n'.join(lines)
+
+
+def cmd_launch(args, cfg):
+    if not args.no_fetch:
+        try:
+            assets = fetch_assets(cfg.get('repo', DEFAULT_REPO), cfg.get('branch', DEFAULT_BRANCH), online_dir())
+            print(json.dumps({'assets': assets}, ensure_ascii=False), flush=True)
+        except Exception as err:
+            print(json.dumps({'warning': 'файлы моста не скачаны из GitHub, используется локальная копия',
+                              'error': str(err)}, ensure_ascii=False), flush=True)
+    if not ensure_server(cfg, restart=True):
+        return 1
+    launch = build_launch(args.project, args.meeting_id, args.type, args.profile, not args.existing)
+    token = args.token or secrets.token_urlsafe(12)
+    res = agent(cfg, '/api/agent/launch', {'launch': launch, 'token': token})
+    cfg.update({'token': res['token'], 'project': args.project, 'meeting_id': args.meeting_id})
+    save_config(cfg)
+    url = cfg['site'].rstrip('/') + '/m/' + res['token']
+    print(json.dumps({'ok': True, 'url': url, 'preview': url, 'token': res['token'],
+                      'launch': launch, 'server': cfg['site'].rstrip('/')},
+                     ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_status(args, cfg):
+    res = agent(cfg, '/api/agent/status')
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_rounds(args, cfg):
+    res = agent(cfg, '/api/agent/rounds?mark=routed')
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_say(args, cfg):
+    text = Path(args.file).read_text(encoding='utf-8') if args.file else sys.stdin.read()
+    packet = json.loads(text)
+    res = agent(cfg, '/api/agent/events', {'packet': packet})
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_wait(args, cfg):
+    """Цикл ожидания: проверка совещания каждые args.interval секунд.
+
+    Выход: 10 — есть раунды человека; 0 — совещание закрыто; 5 — окно закрыли;
+    4 — окно не открывали; 124 — таймаут ожидания.
+    """
+    deadline = time.time() + args.timeout
+    heartbeat_timeout_ms = args.heartbeat_timeout * 1000
+    never_opened_ms = args.never_opened * 1000
+    while True:
+        try:
+            st = agent(cfg, '/api/agent/status')
+        except Exception as err:  # сервер моста недоступен — это не закрытие, пробуем дальше
+            print(json.dumps({'poll_error': str(err)}, ensure_ascii=False), flush=True)
+            if time.time() >= deadline:
+                print(json.dumps({'exit': 'timeout', 'reason': 'server unreachable'}, ensure_ascii=False), flush=True)
+                return 124
+            time.sleep(args.interval)
+            continue
+        if st.get('closed_at'):
+            print(json.dumps({'exit': 'closed', 'status': st}, ensure_ascii=False), flush=True)
+            return 0
+        if st.get('pending_rounds'):
+            rounds = agent(cfg, '/api/agent/rounds?mark=routed')
+            print(json.dumps({'exit': 'rounds', 'status': st, 'rounds': rounds['rounds']}, ensure_ascii=False), flush=True)
+            return 10
+        age = st.get('heartbeat_age_ms')
+        left = st.get('left_ago_ms')
+        if age is not None and age > heartbeat_timeout_ms and (left is not None or (st.get('rounds_total') or 0) > 0):
+            print(json.dumps({'exit': 'window-closed', 'status': st}, ensure_ascii=False), flush=True)
+            return 5
+        if age is None and (st.get('last_seen_ago_ms') is not None) and (st.get('last_seen_ago_ms') > never_opened_ms):
+            print(json.dumps({'exit': 'no-window', 'status': st}, ensure_ascii=False), flush=True)
+            return 4
+        if time.time() >= deadline:
+            print(json.dumps({'exit': 'timeout', 'status': st}, ensure_ascii=False), flush=True)
+            return 124
+        time.sleep(args.interval)
+
+
+def safe_file_name(name):
+    value = str(name or 'file').replace('/', '_').replace('\\', '_')
+    value = ''.join(c for c in value if c.isprintable() and c not in '<>:"|?*')
+    value = value.strip().rstrip('. ')[:80]
+    return value or 'file'
+
+
+def gh_api(path, method='GET', payload=None):
+    data = json.dumps(payload).encode('utf-8') if payload is not None else None
+    req = urllib.request.Request('https://api.github.com' + path, data=data, method=method,
+                                headers=dict(gh_headers(), **{'Content-Type': 'application/json'}))
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            body = resp.read()
+            return resp.status, (json.loads(body) if body else {})
+    except urllib.error.HTTPError as err:
+        body = err.read()
+        try:
+            return err.code, json.loads(body)
+        except Exception:
+            return err.code, {'message': body.decode('utf-8', 'replace')[:300]}
+
+
+def gh_put_file(repo, branch, path, data, message):
+    """Кладёт файл в ветку через Contents API (создание или обновление).
+
+    Args:
+        repo: owner/repo.
+        branch: ветка.
+        path: путь в репозитории.
+        data: байты файла.
+        message: сообщение коммита.
+
+    Returns:
+        dict: ответ GitHub или ошибка.
+    """
+    status, current = gh_api(f'/repos/{repo}/contents/{quote(path)}?ref={branch}')
+    payload = {'message': message, 'content': base64.b64encode(data).decode('ascii'), 'branch': branch}
+    if status == 200 and isinstance(current, dict):
+        payload['sha'] = current.get('sha')
+    status, resp = gh_api(f'/repos/{repo}/contents/{quote(path)}', 'PUT', payload)
+    if status not in (200, 201):
+        raise RuntimeError(f'GitHub {status} {path}: {resp.get("message") if isinstance(resp, dict) else resp}')
+    return resp
+
+
+def push_truth(cfg, project, out):
+    """Пушит файлы правды и файлы совещания в meetings/{slug}/ на GitHub.
+
+    Args:
+        cfg: конфиг с repo/branch.
+        project: имя проекта (для slug).
+        out: каталог с файлами правды.
+
+    Returns:
+        dict: репозиторий, ветка, путь, список файлов.
+    """
+    repo = cfg.get('repo', DEFAULT_REPO)
+    branch = cfg.get('branch', DEFAULT_BRANCH)
+    base = 'meetings/' + slug(project)
+    names = ['launch.json', 'state.json', 'queue.json', 'truth.md', 'log.md', 'files.json']
+    files = []
+    for name in names:
+        path = out / name
+        if path.exists():
+            gh_put_file(repo, branch, f'{base}/{name}', path.read_bytes(),
+                        f'meetings: {name} {project} (sync-truth)')
+            files.append(f'{base}/{name}')
+    files_dir = out / 'files'
+    if files_dir.exists():
+        for path in sorted(files_dir.iterdir()):
+            if path.is_file():
+                gh_put_file(repo, branch, f'{base}/files/{path.name}', path.read_bytes(),
+                            f'meetings: файл {path.name} {project} (sync-truth)')
+                files.append(f'{base}/files/{path.name}')
+    print(json.dumps({'ok': True, 'repo': repo, 'branch': branch, 'base': base, 'pushed': files},
+                     ensure_ascii=False, indent=2))
+    return {'repo': repo, 'branch': branch, 'base': base, 'pushed': files}
 
 
 def cmd_sync_truth(args, cfg):
@@ -280,34 +557,72 @@ def cmd_sync_truth(args, cfg):
     (out / 'queue.json').write_text(json.dumps(queue, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (out / 'truth.md').write_text(truth_md(snapshot, project), encoding='utf-8')
     (out / 'log.md').write_text(log_md(snapshot), encoding='utf-8')
-    print(json.dumps({'ok': True, 'dir': str(out), 'files': ['launch.json', 'state.json', 'queue.json', 'truth.md', 'log.md']}, ensure_ascii=False))
+
+    files_dir = out / 'files'
+    files_dir.mkdir(parents=True, exist_ok=True)
+    manifest = []
+    for f in snapshot.get('files') or []:
+        data = agent_bytes(cfg, '/api/agent/files/' + f['id'])
+        local = safe_file_name(f['id'] + '-' + f.get('name', 'file'))
+        (files_dir / local).write_bytes(data)
+        manifest.append({'id': f['id'], 'name': f.get('name', 'file'), 'mime': f.get('mime'),
+                         'size': f.get('size', len(data)), 'path': local})
+    (out / 'files.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+    result = {'ok': True, 'dir': str(out), 'files': ['launch.json', 'state.json', 'queue.json', 'truth.md', 'log.md', 'files.json'],
+              'attachments': len(manifest)}
+    if args.push:
+        result['push'] = push_truth(cfg, project, out)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
 
-def cmd_close(args, cfg):
-    res = agent(cfg, '/api/agent/close')
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    return 0
+def fetch_github_truth(repo, branch, project_slug):
+    """Собирает файлы правды и вложения из GitHub для restore.
+
+    Args:
+        repo: owner/repo.
+        branch: ветка.
+        project_slug: каталог meetings/{slug}.
+
+    Returns:
+        tuple: (launch, state, files) — файлы как dict с base64 data.
+    """
+    base = f'meetings/{project_slug}'
+    launch = json.loads(gh_file(repo, branch, base + '/launch.json').decode('utf-8'))
+    state = json.loads(gh_file(repo, branch, base + '/state.json').decode('utf-8'))
+    if not state:
+        raise RuntimeError(f'в {base}/state.json нет состояния — совещание не начиналось')
+    files = []
+    try:
+        manifest = json.loads(gh_file(repo, branch, base + '/files.json').decode('utf-8'))
+    except Exception:
+        manifest = []
+    for item in manifest:
+        data = gh_file(repo, branch, base + '/files/' + item['path'])
+        files.append({'id': item.get('id'), 'name': item.get('name'), 'mime': item.get('mime'),
+                      'data': base64.b64encode(data).decode('ascii'), 'from': 'human'})
+    return launch, state, files
 
 
 def cmd_restore(args, cfg):
     state = None
+    launch = None
+    files = []
     if args.state_file:
         state = json.loads(Path(args.state_file).read_text(encoding='utf-8'))
-    elif args.from_github:
-        owner, repo = args.repo.split('/')
-        raw = f'https://raw.githubusercontent.com/{owner}/{repo}/{args.branch}/meetings/{args.from_github}/state.json'
-        with urllib.request.urlopen(raw, timeout=30) as resp:
-            state = json.loads(resp.read().decode('utf-8'))
-    launch = json.loads(Path(args.launch_file).read_text(encoding='utf-8')) if args.launch_file else None
+    if args.launch_file:
+        launch = json.loads(Path(args.launch_file).read_text(encoding='utf-8'))
+    if args.from_github:
+        launch, state, files = fetch_github_truth(args.repo, args.branch, slug(args.from_github))
     if launch is None and state:
         launch = {
-            'contract': 'meeting-packet', 'version': '1.2.0', 'kind': 'launch',
+            'contract': 'meeting-packet', 'version': '1.3.0', 'kind': 'launch',
             'meeting': state.get('meeting'), 'project': state.get('project'),
             'mode': 'online',
             'participants': [{'slug': p['slug'], 'layer': p['layer']} for p in (state.get('participants') or [])],
         }
-    payload = {'launch': launch, 'state': state}
+    payload = {'launch': launch, 'state': state, 'files': files}
     if args.token:
         payload['token'] = args.token
     res = agent(cfg, '/api/agent/restore', payload)
@@ -315,7 +630,8 @@ def cmd_restore(args, cfg):
         cfg.update({'token': res['token']})
         save_config(cfg)
     print(json.dumps({'ok': True, 'url': cfg['site'].rstrip('/') + '/m/' + res['token'],
-                      'token': res['token'], 'status': res['status']}, ensure_ascii=False, indent=2))
+                      'token': res['token'], 'status': res['status'], 'files': len(files)},
+                     ensure_ascii=False, indent=2))
     return 0
 
 
@@ -323,13 +639,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest='cmd', required=True)
 
-    p = sub.add_parser('launch', help='развернуть совещание на сервере моста')
+    p = sub.add_parser('launch', help='взять файлы моста из GitHub, поднять сервер и развернуть совещание')
     p.add_argument('--project', required=True)
     p.add_argument('--meeting-id', default='M-0000')
     p.add_argument('--type', default='kickoff')
     p.add_argument('--profile', default='M', choices=['S', 'M', 'L', 'XL'])
     p.add_argument('--existing', action='store_true', help='существующий проект: роли слоя 2 по зонам')
     p.add_argument('--token', default=None)
+    p.add_argument('--no-fetch', action='store_true', help='не скачивать server.mjs/meeting.html из GitHub')
 
     sub.add_parser('status', help='статус совещания')
     sub.add_parser('rounds', help='забрать пакеты раундов (пометить переданными)')
@@ -342,8 +659,9 @@ def main():
     p.add_argument('--heartbeat-timeout', type=int, default=120)
     p.add_argument('--never-opened', type=int, default=900)
 
-    p = sub.add_parser('sync-truth', help='выгрузить файлы правды в каталог песочницы')
+    p = sub.add_parser('sync-truth', help='выгрузить файлы правды и вложения в каталог песочницы')
     p.add_argument('--dir', required=True)
+    p.add_argument('--push', action='store_true', help='запушить правду и файлы в GitHub')
 
     sub.add_parser('close', help='закрыть совещание от имени агента')
 
@@ -351,14 +669,14 @@ def main():
     p.add_argument('--state-file', default=None)
     p.add_argument('--launch-file', default=None)
     p.add_argument('--from-github', default=None, help='slug проекта в UI-TEAMs/meetings/')
-    p.add_argument('--repo', default='SvZAVCoding/UI-TEAMs')
-    p.add_argument('--branch', default='main', help='ветка с файлами правды (быстрая: meetings/genom-war)')
+    p.add_argument('--repo', default=DEFAULT_REPO)
+    p.add_argument('--branch', default=DEFAULT_BRANCH, help='ветка с файлами правды')
     p.add_argument('--token', default=None)
 
     args = parser.parse_args()
     cfg = load_config()
     if not cfg.get('site'):
-        cfg.setdefault('site', input('Сайт моста (https://...): ').strip() if sys.stdin.isatty() else '')
+        cfg['site'] = input('Сайт моста (https://...): ').strip() if sys.stdin.isatty() else DEFAULT_SITE
         if not cfg['site']:
             print('Не задан сайт моста в scripts/.meeting_online.json', file=sys.stderr)
             return 2
@@ -367,6 +685,12 @@ def main():
         'wait': cmd_wait, 'sync-truth': cmd_sync_truth, 'close': cmd_close, 'restore': cmd_restore,
     }
     return handlers[args.cmd](args, cfg)
+
+
+def cmd_close(args, cfg):
+    res = agent(cfg, '/api/agent/close')
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
 
 
 if __name__ == '__main__':

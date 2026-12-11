@@ -2,16 +2,19 @@
 /*
  * Мост «Совещание» онлайн — сервер (слой 3, UI-TEAMs).
  * zai-template: v1
- * version: 1.5.1
+ * version: 1.6.0
  * updated: 2026-12-11
  * description: Один запущенный Node-процесс держит одно активное совещание: окна «Совещания»
  * пишут сюда пакеты раундов (POST /api/round) и файл правды (POST /api/sync), читают события ИИ
  * опросом (GET /api/events). Агент чата (ИИ) читает очередь раундов и отвечает событиями
- * контракта meeting-packet 1.2.0 через /api/agent/*. Совещание, созданное в самом окне без
+ * контракта meeting-packet 1.3.0 через /api/agent/*. Совещание, созданное в самом окне без
  * ссылки-токена, регистрируется на мосту через POST /api/window/create — локальные совещания
  * не теряются. С 1.4.1 страница окна отдаётся и по обычному адресу /m/{токен} (без хэша #t=).
  * С 1.5.1 публичный GitHub Pages выключен: интерфейс приватный, основной вход — панель Preview
  * песочницы (тот же origin, без CORS); раннер с Node LTS остаётся запасным входом.
+ * С 1.6.0 — передача файлов: человек прикрепляет файлы к сообщению (POST /api/files), агент
+ * читает их (/api/agent/files/{id}) и присылает файлы от ролей в событиях (event.files);
+ * файлы хранятся в памяти моста и попадают в правду совещания (sync-truth → files/).
  * Никаких зависимостей: только node:http.
  */
 import http from 'node:http';
@@ -31,6 +34,79 @@ try {
 } catch (err) {
   PAGE = '<!doctype html><meta charset="utf-8"><title>Мост «Совещание»</title>' +
     '<p style="font:15px/1.5 system-ui;padding:24px">Файл meeting.html не найден рядом с server.mjs.</p>';
+}
+
+/* ---------- Передача файлов ---------- */
+const FILE_MAX_BYTES = 5 * 1024 * 1024;      // 5 МБ на файл
+const FILE_MAX_TOTAL = 25 * 1024 * 1024;    // 25 МБ на совещание
+const files = new Map();                     // id -> {id, name, mime, size, data, from, createdAt}
+let fileSeq = 0;
+
+function sanitizeFileName(name) {
+  let value = String(name || '').replace(/\\/g, '/').split('/').pop() || '';
+  value = value.replace(/[\u0000-\u001f\u007f"']/g, '').trim().slice(0, 120);
+  return value || 'file';
+}
+
+function fileRef(f) {
+  return { id: f.id, name: f.name, mime: f.mime, size: f.size, from: f.from, created_at: f.createdAt };
+}
+
+function listFiles() {
+  return Array.from(files.values()).map(fileRef);
+}
+
+function addFile(input) {
+  const name = sanitizeFileName(input && input.name);
+  const mime = String((input && input.mime) || 'application/octet-stream').replace(/[^A-Za-z0-9.+-/]/g, '').slice(0, 100) || 'application/octet-stream';
+  let data = String((input && input.data) || '').replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+  if (!data || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) { throw new Error('файл: данные должны быть base64'); }
+  const buf = Buffer.from(data, 'base64');
+  if (!buf.length) { throw new Error('файл: пустой'); }
+  if (buf.length > FILE_MAX_BYTES) { throw new Error('файл больше 5 МБ'); }
+  let total = 0;
+  files.forEach((f) => { total += f.size; });
+  if (total + buf.length > FILE_MAX_TOTAL) { throw new Error('файлы совещания больше 25 МБ'); }
+  fileSeq += 1;
+  const id = input && typeof input.id === 'string' && /^F-[A-Za-z0-9-]{2,40}$/.test(input.id)
+    ? input.id
+    : 'F-' + String(fileSeq).padStart(4, '0') + '-' + randomBytes(3).toString('hex');
+  if (files.has(id)) { throw new Error('файл ' + id + ' уже есть на мосту'); }
+  const f = {
+    id,
+    name, mime, size: buf.length, data,
+    from: input && input.from === 'role' ? 'role' : 'human',
+    createdAt: now()
+  };
+  files.set(f.id, f);
+  return f;
+}
+
+/* Извлекает inline-файлы из события/пакета и заменяет их ссылками (без данных).
+ * Пакет хранится в памяти без base64 — данные живут в file store. */
+function adoptFiles(value) {
+  if (!value || !Array.isArray(value.files)) { return value; }
+  value.files = value.files.map((f) => {
+    if (f && f.id && !f.data) {
+      const existing = files.get(String(f.id));
+      if (!existing) { throw new Error('файл ' + String(f.id) + ' не найден на мосту'); }
+      return fileRef(existing);
+    }
+    return fileRef(addFile({ name: f && f.name, mime: f && f.mime, data: f && f.data, from: (f && f.from) || 'role' }));
+  });
+  return value;
+}
+
+function sendFile(res, f) {
+  const ascii = f.name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_') || 'file';
+  const buf = Buffer.from(f.data, 'base64');
+  res.writeHead(200, {
+    'Content-Type': f.mime,
+    'Content-Length': String(buf.length),
+    'Content-Disposition': 'attachment; filename="' + ascii + '"; filename*=UTF-8\'\'' + encodeURIComponent(f.name),
+    'Cache-Control': 'no-store'
+  });
+  res.end(buf);
 }
 
 /* ---------- Единственное активное совещание ---------- */
@@ -69,7 +145,7 @@ function readBody(req) {
     const chunks = [];
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > 3 * 1024 * 1024) { reject(new Error('body too large')); req.destroy(); return; }
+      if (size > 12 * 1024 * 1024) { reject(new Error('body too large')); req.destroy(); return; }
       chunks.push(chunk);
     });
     req.on('end', () => {
@@ -100,6 +176,7 @@ function publicStatus() {
     pending_rounds: M.rounds.filter((r) => r.status === 'pending').length,
     rounds_total: M.rounds.length,
     events_total: M.events.length,
+    files_total: files.size,
     state_version: M.stateVersion,
     state_updated_at: M.state ? M.state.updated || 0 : 0,
     heartbeat_age_ms: age,
@@ -137,6 +214,24 @@ async function handleWindow(req, res, pathname, query) {
     return true;
   }
 
+  /* Файл человека: прикреплён к сообщению. Данные — base64, лимит 5 МБ. */
+  if (req.method === 'POST' && pathname === '/api/files') {
+    if (!windowAuth(body, query)) { jsonOut(res, 403, { error: 'token' }); return true; }
+    const f = addFile({ name: body.name, mime: body.mime, data: body.data, from: 'human' });
+    jsonOut(res, 200, { ok: true, file: fileRef(f) });
+    return true;
+  }
+
+  /* Скачивание файла: только по токену совещания. */
+  const fileMatch = pathname.match(/^\/api\/files\/([A-Za-z0-9_-]+)$/);
+  if (req.method === 'GET' && fileMatch) {
+    if (!windowAuth({}, query)) { jsonOut(res, 403, { error: 'token' }); return true; }
+    const f = files.get(fileMatch[1]);
+    if (!f) { jsonOut(res, 404, { error: 'файл не найден' }); return true; }
+    sendFile(res, f);
+    return true;
+  }
+
   /* Совещание, созданное в самом окне (без ссылки-токена), регистрируется на мосту:
    * окно получает токен и дальше работает как онлайн-сессия — раунды и правда идут на сервер,
    * ИИ-оператор видит совещание. Живое совещание (свежий heartbeat другого окна) не подменяем. */
@@ -159,6 +254,7 @@ async function handleWindow(req, res, pathname, query) {
     M.state = body.state && body.state.schema === 'zai-meeting-state/1' ? body.state : null;
     M.stateLastEvent = Number(body.lastEvent) || 0;
     M.rounds = []; M.events = []; M.roundSeq = 0; M.eventSeq = 0;
+    files.clear(); fileSeq = 0;
     M.stateVersion = M.state ? 1 : 0;
     M.lastHeartbeat = 0; M.lastSeen = now(); M.leftAt = 0; M.closedAt = 0; M.closeKind = '';
     M.createdBy = 'window';
@@ -171,6 +267,7 @@ async function handleWindow(req, res, pathname, query) {
   if (req.method === 'POST' && pathname === '/api/sync') {
     if (!windowAuth(body, query)) { jsonOut(res, 403, { error: 'token' }); return true; }
     if (body && body.state && typeof body.state === 'object') {
+      if (!Array.isArray(body.state.files)) { body.state.files = []; }
       M.state = body.state;
       M.stateLastEvent = Number(body.lastEvent) || 0;
       M.stateVersion += 1;
@@ -236,6 +333,19 @@ async function handleAgent(req, res, pathname, query, body) {
     return true;
   }
 
+  /* Список файлов совещания и скачивание файла агентом. */
+  if (req.method === 'GET' && pathname === '/api/agent/files') {
+    jsonOut(res, 200, { files: listFiles() });
+    return true;
+  }
+  const agentFile = pathname.match(/^\/api\/agent\/files\/([A-Za-z0-9_-]+)$/);
+  if (req.method === 'GET' && agentFile) {
+    const f = files.get(agentFile[1]);
+    if (!f) { jsonOut(res, 404, { error: 'файл не найден' }); return true; }
+    sendFile(res, f);
+    return true;
+  }
+
   if (req.method === 'GET' && pathname === '/api/agent/rounds') {
     const pending = M.rounds.filter((r) => r.status === 'pending');
     if (query.get('mark') === 'routed') { pending.forEach((r) => { r.status = 'routed'; }); touch(); }
@@ -246,6 +356,7 @@ async function handleAgent(req, res, pathname, query, body) {
   /* Ответ агента: пакет событий контракта meeting-packet. */
   if (req.method === 'POST' && pathname === '/api/agent/events') {
     if (!body || !body.packet || !Array.isArray(body.packet.events)) { jsonOut(res, 400, { error: 'нет packet.events' }); return true; }
+    body.packet.events.forEach(adoptFiles);
     M.eventSeq += 1;
     M.events.push({ seq: M.eventSeq, packet: body.packet, createdAt: now() });
     touch();
@@ -261,6 +372,7 @@ async function handleAgent(req, res, pathname, query, body) {
     M.state = body.state && body.state.schema ? body.state : null;
     M.stateLastEvent = Number(body.stateLastEvent) || 0;
     M.rounds = []; M.events = []; M.roundSeq = 0; M.eventSeq = 0; M.stateVersion = 0;
+    files.clear(); fileSeq = 0;
     M.lastHeartbeat = 0; M.lastSeen = 0; M.leftAt = 0; M.closedAt = 0; M.closeKind = '';
     M.createdBy = 'agent';
     M.createdAt = now(); M.updatedAt = now();
@@ -280,6 +392,11 @@ async function handleAgent(req, res, pathname, query, body) {
     M.roundSeq = M.rounds.reduce((m, r) => Math.max(m, r.seq || 0), 0);
     M.eventSeq = M.events.reduce((m, e) => Math.max(m, e.seq || 0), 0);
     M.stateVersion = body.state ? 1 : 0;
+    files.clear(); fileSeq = 0;
+    if (Array.isArray(body.files)) {
+      body.files.forEach((f) => addFile({ id: f && f.id, name: f && f.name, mime: f && f.mime, data: f && f.data, from: f && f.from }));
+    }
+    if (M.state) { if (!Array.isArray(M.state.files)) { M.state.files = []; } }
     M.closedAt = 0; M.closeKind = ''; M.lastHeartbeat = 0; M.lastSeen = 0; M.leftAt = 0;
     M.createdBy = 'agent';
     M.createdAt = now(); M.updatedAt = now();
@@ -294,7 +411,8 @@ async function handleAgent(req, res, pathname, query, body) {
       state: M.state,
       stateLastEvent: M.stateLastEvent,
       rounds: M.rounds,
-      events: M.events
+      events: M.events,
+      files: listFiles()
     });
     return true;
   }
@@ -313,6 +431,7 @@ async function handleAgent(req, res, pathname, query, body) {
       rounds: [], events: [], roundSeq: 0, eventSeq: 0,
       lastHeartbeat: 0, lastSeen: 0, leftAt: 0, closedAt: 0, closeKind: '', createdBy: '', createdAt: 0, updatedAt: 0
     });
+    files.clear(); fileSeq = 0;
     jsonOut(res, 200, { ok: true });
     return true;
   }
