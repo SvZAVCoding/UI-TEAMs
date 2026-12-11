@@ -1,0 +1,45 @@
+{
+  "queue": [
+    {
+      "id": "Q-1",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Нужно сделать возможность вставлять из буфера скриншот.",
+      "added_round": 3,
+      "status": "pending"
+    },
+    {
+      "id": "Q-2",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Когда появляется очередь она занимает почти весь экран нужно исправить.",
+      "added_round": 3,
+      "status": "pending"
+    },
+    {
+      "id": "Q-3",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Разъезжается интерфейс, то текст нельзя написать, то верхней шапка пропадает.",
+      "added_round": 3,
+      "status": "pending"
+    },
+    {
+      "id": "Q-4",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "open in new tab открывается без старых совещаний.",
+      "added_round": 3,
+      "status": "pending"
+    }
+  ],
+  "taken_at": 1796997257265
+}
