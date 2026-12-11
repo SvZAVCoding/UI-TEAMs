@@ -1,0 +1,231 @@
+{
+  "schema": "zai-meeting-state/1",
+  "meeting": {
+    "id": "M-9990",
+    "type": "kickoff"
+  },
+  "project": {
+    "id": null,
+    "name": "Аудит моста",
+    "new": true,
+    "profile": "M",
+    "lifecycle_stage": "intake"
+  },
+  "mode": "online",
+  "stage": "awaiting_first_message",
+  "round": 1,
+  "awaiting": "message",
+  "hint": "Раунд 1 отправлен ролям: ответ появится в этом окне.",
+  "participants": [
+    {
+      "slug": "product-owner",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "architect",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "critic",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "idea-generator",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "qa-engineer",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "ops-hr",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "flow-coordinator",
+      "layer": 1,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "producer",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    },
+    {
+      "slug": "hr-department",
+      "layer": 2,
+      "status": "seated",
+      "round": 0
+    }
+  ],
+  "agenda": {
+    "status": "none",
+    "items": []
+  },
+  "decisions": [],
+  "tasks": [],
+  "hr": [],
+  "queue": [],
+  "qid": 0,
+  "files": [
+    {
+      "id": "F-0001-ee4d87",
+      "name": "проверка-файл.txt",
+      "mime": "text/plain",
+      "size": 64,
+      "from": "human",
+      "created_at": 1796978308588
+    }
+  ],
+  "roleStatus": {},
+  "log": [
+    {
+      "kind": "human",
+      "text": "Коллеги, начнём: предложите архитектуру и альтернативы, раздайте задачи.",
+      "to": "all",
+      "files": [
+        {
+          "id": "F-0001-ee4d87",
+          "name": "проверка-файл.txt",
+          "mime": "text/plain",
+          "size": 64,
+          "from": "human",
+          "created_at": 1796978308588
+        }
+      ],
+      "ts": 1796978308644,
+      "round": 1
+    }
+  ],
+  "transcript": [
+    {
+      "actor": "human",
+      "text": "Коллеги, начнём: предложите архитектуру и альтернативы, раздайте задачи.",
+      "files": [
+        "проверка-файл.txt"
+      ]
+    }
+  ],
+  "pending": {
+    "contract": "meeting-packet",
+    "version": "1.3.0",
+    "kind": "request",
+    "meeting": {
+      "id": "M-9990",
+      "type": "kickoff"
+    },
+    "project": {
+      "id": null,
+      "name": "Аудит моста",
+      "new": true,
+      "profile": "M",
+      "lifecycle_stage": "intake"
+    },
+    "stage": "awaiting_first_message",
+    "round": 1,
+    "awaiting": "message",
+    "participants": [
+      {
+        "slug": "product-owner",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "architect",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "critic",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "idea-generator",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "qa-engineer",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "ops-hr",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "flow-coordinator",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "producer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "hr-department",
+        "layer": 2,
+        "status": "seated"
+      }
+    ],
+    "agenda": [],
+    "decisions": [],
+    "tasks": [],
+    "transcript": [
+      {
+        "actor": "human",
+        "text": "Коллеги, начнём: предложите архитектуру и альтернативы, раздайте задачи.",
+        "files": [
+          "проверка-файл.txt"
+        ]
+      }
+    ],
+    "queue": [],
+    "files": [
+      {
+        "id": "F-0001-ee4d87",
+        "name": "проверка-файл.txt",
+        "mime": "text/plain",
+        "size": 64
+      }
+    ],
+    "action": {
+      "type": "message",
+      "text": "Коллеги, начнём: предложите архитектуру и альтернативы, раздайте задачи.",
+      "files": [
+        {
+          "id": "F-0001-ee4d87",
+          "name": "проверка-файл.txt",
+          "mime": "text/plain",
+          "size": 64
+        }
+      ]
+    }
+  },
+  "demo": {
+    "step": "first",
+    "flags": {}
+  },
+  "started": 1796978307993,
+  "closed": null,
+  "summary": "",
+  "updated": 1796978308645,
+  "respDraft": ""
+}
