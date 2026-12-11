@@ -2,7 +2,7 @@
 /*
  * Мост «Совещание» онлайн — сервер (слой 3, UI-TEAMs).
  * zai-template: v1
- * version: 1.5.0
+ * version: 1.5.1
  * updated: 2026-12-11
  * description: Один запущенный Node-процесс держит одно активное совещание: окна «Совещания»
  * пишут сюда пакеты раундов (POST /api/round) и файл правды (POST /api/sync), читают события ИИ
@@ -10,8 +10,8 @@
  * контракта meeting-packet 1.2.0 через /api/agent/*. Совещание, созданное в самом окне без
  * ссылки-токена, регистрируется на мосту через POST /api/window/create — локальные совещания
  * не теряются. С 1.4.1 страница окна отдаётся и по обычному адресу /m/{токен} (без хэша #t=).
- * С 1.5.0 интерфейс публикуется на GitHub Pages, а мост остаётся на раннере: CORS разрешён,
- * чтобы окно с github.io ходило к серверу моста напрямую.
+ * С 1.5.1 публичный GitHub Pages выключен: интерфейс приватный, основной вход — панель Preview
+ * песочницы (тот же origin, без CORS); раннер с Node LTS остаётся запасным входом.
  * Никаких зависимостей: только node:http.
  */
 import http from 'node:http';
@@ -322,12 +322,6 @@ async function handleAgent(req, res, pathname, query, body) {
 }
 
 const server = http.createServer(async (req, res) => {
-  /* GitHub Pages: окно лежит на github.io и ходит к мосту кросс-доменом — CORS обязателен. */
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-agent-key');
-  res.setHeader('Access-Control-Max-Age', '600');
-  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   const url = new URL(req.url, 'http://localhost');
   const pathname = url.pathname;
   const query = url.searchParams;

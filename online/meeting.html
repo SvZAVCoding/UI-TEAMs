@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!-- zai-template: v1
-version: 1.5.0
-updated: 2026-12-11
-description: Интерфейс «Совещание» студии (слой 2): единый самодостаточный HTML без сборки и внешних ресурсов. Ход совещания по протоколу meetings/protocol.md — ожидание первого сообщения, повестка, обсуждение, решения, отчёты, закрытие — с параллельными дорожками кадров и доски реализации. Обмен с ИИ-оператором идёт пакетами контракта meeting-packet.schema.json: интерфейс не вызывает модель напрямую. Онлайн-версия (mode online) обменивается теми же пакетами с сервером моста автоматически: раунды уходят POST /api/round, события ИИ приходят опросом GET /api/events, состояние после каждого сохранения становится файлом правды на сервере (POST /api/sync); буфер обмена не нужен. Открытие окна — по ссылке-адресу с токеном (/m/{токен}, с 1.4.1 — обычный URL без хэша; ранее #t=...): конфиг запуска и файл правды приходят с сервера. С версии 1.4.0 совещание, созданное в самом окне (без ссылки-токена), регистрируется на мосту через POST /api/window/create и сразу работает онлайн: раунды и файл правды идут на сервер, ИИ-оператор видит их без ручной пересылки. С версии 1.2.0 очередь двусторонняя: человек и роли пишут сообщения в любой момент, координатор потока (зарегистрированная роль платформы) передаёт их адресатам, статусы параллельной работы видны в зале и панели «Очередь». С версии 1.5.0 интерфейс публикуется на GitHub Pages: страница открывается обычным адресом /m/{токен} (без хэша), адрес сервера моста берётся из ссылки запуска (?bridge=) или из bridge.json рядом со страницей. Проверяется командой tools/meeting_ui.py check.
+version: 1.4.1
+updated: 2026-12-10
+description: Интерфейс «Совещание» студии (слой 2): единый самодостаточный HTML без сборки и внешних ресурсов. Ход совещания по протоколу meetings/protocol.md — ожидание первого сообщения, повестка, обсуждение, решения, отчёты, закрытие — с параллельными дорожками кадров и доски реализации. Обмен с ИИ-оператором идёт пакетами контракта meeting-packet.schema.json: интерфейс не вызывает модель напрямую. Онлайн-версия (mode online) обменивается теми же пакетами с сервером моста автоматически: раунды уходят POST /api/round, события ИИ приходят опросом GET /api/events, состояние после каждого сохранения становится файлом правды на сервере (POST /api/sync); буфер обмена не нужен. Открытие окна — по ссылке-адресу с токеном (/m/{токен}, с 1.4.1 — обычный URL без хэша; ранее #t=...): конфиг запуска и файл правды приходят с сервера. С версии 1.4.0 совещание, созданное в самом окне (без ссылки-токена), регистрируется на мосту через POST /api/window/create и сразу работает онлайн: раунды и файл правды идут на сервер, ИИ-оператор видит их без ручной пересылки. С версии 1.2.0 очередь двусторонняя: человек и роли пишут сообщения в любой момент, координатор потока (зарегистрированная роль платформы) передаёт их адресатам, статусы параллельной работы видны в зале и панели «Очередь». Проверяется командой tools/meeting_ui.py check.
 -->
 <html lang="ru">
 <head>
@@ -2499,77 +2499,21 @@ const NET = {
   adoptTried: false,
   syncTimer: null,
   pollTimer: null,
-  beatTimer: null,
-  base: '',
-  basePromise: null,
-  baseResolved: false
+  beatTimer: null
 };
 
 function netToken() {
   if (NET.token !== null) { return NET.token; }
-  const p = location.pathname.match(/\/m\/([A-Za-z0-9_-]{6,64})\/?$/);
-  const q = new URLSearchParams(location.search).get('t');
-  const m = p || (q && /^[A-Za-z0-9_-]{6,64}$/.test(q) ? [null, q] : null) ||
-    location.hash.match(/#t=([A-Za-z0-9_-]{6,64})/);
+  const p = location.pathname.match(/^\/m\/([A-Za-z0-9_-]{6,64})$/);
+  const m = p || location.hash.match(/#t=([A-Za-z0-9_-]{6,64})/);
   NET.token = m ? m[1] : '';
   return NET.token;
 }
 
-/* GitHub Pages: страница лежит на github.io, а сервер моста — на раннере.
-   Базовый путь репозитория (/{repo}) нужен для чистого адреса /m/{токен} и bridge.json. */
-function pagesBasePath() {
-  const p = location.pathname;
-  const m = p.match(/\/m\/[A-Za-z0-9_-]{6,64}\/?$/);
-  if (m) { return p.slice(0, m.index); }
-  const f = p.match(/^(.*)\/(?:index|meeting|404)\.html$/);
-  if (f) { return f[1]; }
-  if (p.length > 1 && p.slice(-1) === '/') { return p.slice(0, -1); }
-  return '';
-}
-
-/* Адрес сервера моста: ?bridge= в ссылке запуска > адрес в sessionStorage (переживает смену
-   строки на чистый /m/{токен}) > bridge.json рядом со страницей > вшитая константа
-   MEETING_BRIDGE_BASE > тот же origin (сервер отдаёт страницу сам). */
-function netResolveBase() {
-  if (NET.baseResolved) { return Promise.resolve(NET.base); }
-  if (NET.basePromise) { return NET.basePromise; }
-  const qs = new URLSearchParams(location.search).get('bridge');
-  if (qs) {
-    NET.base = String(qs).replace(/\/+$/, '');
-    NET.baseResolved = true;
-    try { sessionStorage.setItem('meetingBridgeBase', NET.base); } catch (err) { /* приватный режим — адрес живёт до перезагрузки */ }
-    return Promise.resolve(NET.base);
-  }
-  let saved = null;
-  try { saved = sessionStorage.getItem('meetingBridgeBase'); } catch (err) { /* приватный режим */ }
-  if (saved) {
-    NET.base = String(saved).replace(/\/+$/, '');
-    NET.baseResolved = true;
-    return Promise.resolve(NET.base);
-  }
-  if (window.MEETING_BRIDGE_BASE) {
-    NET.base = String(window.MEETING_BRIDGE_BASE).replace(/\/+$/, '');
-    NET.baseResolved = true;
-    return Promise.resolve(NET.base);
-  }
-  NET.basePromise = fetch(pagesBasePath() + '/bridge.json', { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (j) { NET.base = j && j.base ? String(j.base).replace(/\/+$/, '') : ''; })
-    .catch(function () { NET.base = ''; })
-    .then(function () { NET.baseResolved = true; NET.basePromise = null; return NET.base; });
-  return NET.basePromise;
-}
-
-function netUrl(path) {
-  return (NET.base || '') + path;
-}
-
 function netApi(path, body) {
   const payload = Object.assign({ token: netToken() }, body || {});
-  return netResolveBase().then(function () {
-    return fetch(netUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-      .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); });
-  });
+  return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); });
 }
 
 function netChip(kind, text) {
@@ -2607,9 +2551,7 @@ function netSendRound(packet) {
 /* Ответные пакеты ИИ: окно опрашивает сервер каждые 3 секунды. */
 function netPoll() {
   if (!NET.on || !state || state.stage === 'closed' || playing) { return; }
-  netResolveBase().then(function () {
-    return fetch(netUrl('/api/events?token=' + encodeURIComponent(netToken()) + '&after=' + NET.seenEvent));
-  })
+  fetch('/api/events?token=' + encodeURIComponent(netToken()) + '&after=' + NET.seenEvent)
     .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
     .then(function (res) {
       /* Сервер перезапустился и потерял очередь событий: перезагружаемся с его файлом правды. */
@@ -2629,7 +2571,7 @@ function netPoll() {
 
 function netBeat() {
   if (!NET.on || !state) { return; }
-  try { navigator.sendBeacon(netUrl('/api/heartbeat?token=' + encodeURIComponent(netToken())), ''); return; } catch (err) { /* обычный POST ниже */ }
+  try { navigator.sendBeacon('/api/heartbeat?token=' + encodeURIComponent(netToken()), ''); return; } catch (err) { /* обычный POST ниже */ }
   netApi('/api/heartbeat', {}).catch(function () { /* следующий цикл живости покажет статус */ });
 }
 
@@ -2641,18 +2583,12 @@ function netStopTimers() {
 
 function netStart() {
   if (!state || state.mode !== 'online') { return; }
-  netResolveBase().then(function () {
-    if (!state || state.mode !== 'online' || NET.on) { return; }
-    if (!NET.base && /github\.io$/.test(location.hostname)) {
-      netChip('warn', 'Адрес моста не задан: откройте ссылку запуска или опубликуйте bridge.json');
-    }
-    NET.on = true;
-    netStopTimers();
-    netBeat();
-    netPoll();
-    NET.pollTimer = setInterval(netPoll, 3000);
-    NET.beatTimer = setInterval(netBeat, 10000);
-  });
+  NET.on = true;
+  netStopTimers();
+  netBeat();
+  netPoll();
+  NET.pollTimer = setInterval(netPoll, 3000);
+  NET.beatTimer = setInterval(netBeat, 10000);
 }
 
 function netClose() {
@@ -2688,12 +2624,10 @@ function netCreateMeeting() {
     mode: 'online',
     participants: state.participants.map(function (p) { return { slug: p.slug, layer: p.layer }; })
   };
-  return netResolveBase().then(function () {
-    return fetch(netUrl('/api/window/create'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ launch: launch, state: state, lastEvent: NET.lastEvent })
-    });
+  return fetch('/api/window/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ launch: launch, state: state, lastEvent: NET.lastEvent })
   }).then(function (r) {
     if (!r.ok) {
       return r.json().catch(function () { return null; }).then(function (info) {
@@ -2704,7 +2638,7 @@ function netCreateMeeting() {
   }).then(function (res) {
     if (!res || !res.ok || !res.token) { throw new Error('мост не выдал токен'); }
     NET.token = res.token;
-    const linkBase = pagesBasePath() ? (pagesBasePath() + '/m/') : ((location.protocol === 'http:' || location.protocol === 'https:') ? '/m/' : (location.pathname + location.search + '#t='));
+    const linkBase = (location.protocol === 'http:' || location.protocol === 'https:') ? '/m/' : (location.pathname + location.search + '#t=');
     try { history.replaceState(null, '', linkBase + res.token); } catch (err) { /* адрес без токена — окно всё равно онлайн */ }
     state.mode = 'online';
     netStart();
@@ -2735,7 +2669,7 @@ function netMaybeAdopt() {
 
 window.addEventListener('pagehide', function () {
   if (NET.on && state && state.stage !== 'closed' && navigator.sendBeacon) {
-    navigator.sendBeacon(netUrl('/api/leave?token=' + encodeURIComponent(netToken())), '');
+    navigator.sendBeacon('/api/leave?token=' + encodeURIComponent(netToken()), '');
   }
 });
 
@@ -3245,14 +3179,6 @@ function init() {
   $('launchScheme').innerHTML = schemeSvg();
 
   launchConfig = readLaunchConfig();
-
-  /* GitHub Pages: ссылку с ?t= или #t= приводим к обычному адресу /m/{токен}.
-     Адрес моста запоминаем до смены строки — иначе ?bridge= пропадёт из адреса. */
-  if (netToken() && pagesBasePath()) {
-    netResolveBase().then(function () {
-      try { history.replaceState(null, '', pagesBasePath() + '/m/' + netToken()); } catch (err) { /* адрес без токена — окно всё равно онлайн */ }
-    });
-  }
 
   /* Онлайн-мост: ссылка с токеном заменяет вшитый пакет запуска — конфиг и файл правды приходят с сервера. */
   if (!launchConfig && netToken()) {
