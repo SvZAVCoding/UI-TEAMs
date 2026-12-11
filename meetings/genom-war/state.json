@@ -13,9 +13,9 @@
   },
   "mode": "online",
   "stage": "discussion",
-  "round": 6,
+  "round": 7,
   "awaiting": "message",
-  "hint": "Совещание восстановлено на мультисовещательном мосту 1.8.0 и открыто параллельно совещанию «UI-интерфейс». Правда цела: ваш GDD-файл, стадия обсуждения, раунд 5. Ждём ваших сообщений.",
+  "hint": "Раунд 7 отправлен ролям: ответ появится в этом окне.",
   "participants": [
     {
       "slug": "product-owner",
@@ -331,8 +331,19 @@
       "status": "approved"
     }
   ],
-  "queue": [],
-  "qid": 0,
+  "queue": [
+    {
+      "id": "Q-1",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "оптимизатор графики.",
+      "added_round": 8,
+      "status": "pending"
+    }
+  ],
+  "qid": 1,
   "files": [
     {
       "id": "F-0001-39877b",
@@ -1291,6 +1302,23 @@
       "files": [],
       "ts": 1797000939298,
       "round": 6
+    },
+    {
+      "kind": "human",
+      "text": "Нужны 3D-объекты наполнения уровней.",
+      "to": "all",
+      "files": [],
+      "ts": 1797000995469,
+      "round": 7
+    },
+    {
+      "kind": "human",
+      "text": "оптимизатор графики.",
+      "to": "all",
+      "queued": true,
+      "files": [],
+      "ts": 1797001038242,
+      "round": 7
     }
   ],
   "transcript": [
@@ -1450,9 +1478,458 @@
       "actor": "2:producer",
       "text": "Зал на месте: кикофф GENOME WAR продолжается, раунд 5, стадия обсуждения. Ваш GDD прочитан залом ранее — база кикоффа: вертикальный срез «Вышка 443-я» кампании «Гроза», 7 шагов до среза. Ждём ваших сообщений и решений по повестке демо.",
       "files": []
+    },
+    {
+      "actor": "human",
+      "text": "Нужны 3D-объекты наполнения уровней.",
+      "files": []
     }
   ],
-  "pending": null,
+  "pending": {
+    "contract": "meeting-packet",
+    "version": "1.3.0",
+    "kind": "request",
+    "meeting": {
+      "id": "M-0009",
+      "type": "kickoff"
+    },
+    "project": {
+      "id": null,
+      "name": "GENOME WAR (GWAR)",
+      "new": true,
+      "profile": "XL",
+      "lifecycle_stage": "intake"
+    },
+    "stage": "discussion",
+    "round": 7,
+    "awaiting": "message",
+    "participants": [
+      {
+        "slug": "product-owner",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "architect",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "critic",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "idea-generator",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "qa-engineer",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "ops-hr",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "flow-coordinator",
+        "layer": 1,
+        "status": "seated"
+      },
+      {
+        "slug": "producer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "hr-department",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "game-developer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "qa-engineer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "ux-ui-designer",
+        "layer": 2,
+        "status": "seated"
+      },
+      {
+        "slug": "game-designer",
+        "layer": 2,
+        "status": "seated"
+      }
+    ],
+    "agenda": [
+      {
+        "n": 1,
+        "text": "Срез демо «Вышка 443-я»: объём, границы, что доказывает",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "product-owner",
+            "layer": 1
+          },
+          {
+            "slug": "idea-generator",
+            "layer": 1
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "text": "Главная гипотеза: спектр РЭБ — три макета, читаемость за 5 секунд, выбор до ассетов",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "architect",
+            "layer": 1
+          },
+          {
+            "slug": "critic",
+            "layer": 1
+          },
+          {
+            "slug": "qa-engineer",
+            "layer": 1
+          }
+        ]
+      },
+      {
+        "n": 3,
+        "text": "Симулятор genome-sim и ворота G0: перенос v1.1, сид-регресс 10 000, CI",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "architect",
+            "layer": 1
+          },
+          {
+            "slug": "qa-engineer",
+            "layer": 1
+          }
+        ]
+      },
+      {
+        "n": 4,
+        "text": "Нарративный минимум среза: узел «Штык», отряд 5 именных, финалы E0–E8",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "idea-generator",
+            "layer": 1
+          },
+          {
+            "slug": "product-owner",
+            "layer": 1
+          }
+        ]
+      },
+      {
+        "n": 5,
+        "text": "Регистрация P-0003 GENOME WAR: репозиторий по правилу «один проект — один репозиторий», мастер-план, команда",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "producer",
+            "layer": 2
+          },
+          {
+            "slug": "ops-hr",
+            "layer": 1
+          },
+          {
+            "slug": "hr-department",
+            "layer": 2
+          }
+        ]
+      },
+      {
+        "n": 6,
+        "text": "Противоречия комплекта (гл. 17), риски и план первых 90 дней",
+        "status": "open",
+        "roles": [
+          {
+            "slug": "critic",
+            "layer": 1
+          },
+          {
+            "slug": "producer",
+            "layer": 2
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D-0003-01",
+        "text": "Зарегистрировать P-0003 GENOME WAR: репозиторий GWAR по правилу платформы «один проект — один репозиторий», мастер-план в docs/master-plan.md",
+        "owner": {
+          "slug": "producer",
+          "layer": 2
+        },
+        "due": null,
+        "status": "accepted"
+      },
+      {
+        "id": "D-0003-02",
+        "text": "Сборка и проверка демо — GitHub Actions runner: на каждом пуше fmt, clippy, тесты, сид-регресс 10 000 (сид 20261103) и coverage-gate 100 %; артефакт сборки — на тегах",
+        "owner": {
+          "slug": "architect",
+          "layer": 1
+        },
+        "due": null,
+        "status": "accepted"
+      },
+      {
+        "id": "D-0003-03",
+        "text": "Порядок демо: genome-sim, макеты спектр-слоя и Ink-узел «Штык» — в песочнице платформы; 3D-срез «Вышка 443-я» (Э2–Э5) — на ПК человека; runner собирает и проверяет всё",
+        "owner": {
+          "slug": "producer",
+          "layer": 2
+        },
+        "due": null,
+        "status": "accepted"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "T-0003-001",
+        "title": "Каркас репозитория GWAR: Cargo-воркспейс gw-core + genome-sim + gw-bevy и workflow CI на GitHub Actions",
+        "owner": {
+          "slug": "architect",
+          "layer": 1
+        },
+        "zone": "architecture",
+        "acceptance": "Воркспейс собирается, workflow на runner зелёный: fmt → clippy → cargo test → coverage-gate 100 %",
+        "status": "in_progress",
+        "progress": 30
+      },
+      {
+        "id": "T-0003-002",
+        "title": "Перенос симулятора v1.1 в genome-sim с сид-регрессом 10 000 на сиде 20261103",
+        "owner": {
+          "slug": "game-developer",
+          "layer": 2
+        },
+        "zone": "game-engine",
+        "acceptance": "10 000 сидов детерминированы, 112 финалов ≥ 1 %, стоп-гены — ноль нарушений, G0-условие выполнено в CI",
+        "status": "in_progress",
+        "progress": 5
+      },
+      {
+        "id": "T-0003-003",
+        "title": "Три интерактивных макета спектр-слоя РЭБ (HTML) и проверка читаемости за 5 секунд",
+        "owner": {
+          "slug": "ux-ui-designer",
+          "layer": 2
+        },
+        "zone": "ux-ui",
+        "acceptance": "Три макета готовы, зал выбрал один: состояние клетки спектра читается за 5 секунд без пояснений",
+        "status": "in_progress",
+        "progress": 5
+      },
+      {
+        "id": "T-0003-004",
+        "title": "Ink-прототип узла RU-2.3 «Штык»: ген-условия и 3+ тональности реплик",
+        "owner": {
+          "slug": "game-designer",
+          "layer": 2
+        },
+        "zone": "game-design",
+        "acceptance": "Узел играется: ген-условия меняют тональность реплик, проза раскладывается в данные",
+        "status": "in_progress",
+        "progress": 5
+      }
+    ],
+    "transcript": [
+      {
+        "actor": "human",
+        "text": "Мои черновики и наработки обсудите и реализуйте демо.",
+        "files": [
+          "GDD_GENOME_WAR_v0.2.pdf"
+        ]
+      },
+      {
+        "actor": "2:producer",
+        "text": "GDD принят как основа кикоффа. Демо по документу — это вертикальный срез «Вышка 443-я» пилотной кампании «Гроза», путь до него — 7 шагов главы 18.2.",
+        "files": []
+      },
+      {
+        "actor": "1:product-owner",
+        "text": "Пункт о ценности: срез должен доказать УТП «в XCOM игрок управляет удачей — здесь информацией» на одной миссии.",
+        "files": []
+      },
+      {
+        "actor": "1:architect",
+        "text": "Технический контур демо: гибрид «Bevy-оболочка + чистое ядро», детерминизм и мастер-сид 20261103, Rust 1.97.1 / Bevy 0.20 (резерв Godot 4.7.2).",
+        "files": []
+      },
+      {
+        "actor": "1:critic",
+        "text": "Главный риск честно: главная гипотеза игры — читаемость спектра РЭБ за 5 секунд — ещё не проверена, и GDD сам требует проверить её макетами до любых арт-вложений.",
+        "files": []
+      },
+      {
+        "actor": "1:qa-engineer",
+        "text": "Ворота качества: симулятор — это отдел QA по GDD, и правило платформы «100 % полезных тестов» ложится на него точно.",
+        "files": []
+      },
+      {
+        "actor": "1:idea-generator",
+        "text": "Идея для дешёвого старта: демо начинается не с 3D, а с генома — Ink-прототип узла «Штык» с ген-условиями и тремя тональностями докажет, что проза раскладывается в данные (шаг 2 главы 18.2).",
+        "files": []
+      },
+      {
+        "actor": "1:ops-hr",
+        "text": "Кадровый разрыв: для зон среза — Rust-симуляция, гейм-дизайн, UI-макеты — в зале нет исполнителей слоя 2.",
+        "files": []
+      },
+      {
+        "actor": "2:hr-department",
+        "text": "Принято: после утверждения повестки проверю пул ролей слоя 2 под зоны среза и вынесу кандидатуры на ваше решение по каждой отдельно.",
+        "files": []
+      },
+      {
+        "actor": "1:flow-coordinator",
+        "text": "Очередь: ваше сообщение с GDD — единственное, передано залу, роли ответили по зонам.",
+        "files": []
+      },
+      {
+        "actor": "2:producer",
+        "text": "Фиксирую контур реализации: репозиторий проекта на GitHub, каждая правка проходит полный конвейер на runner — без ручных прогонов.",
+        "files": []
+      },
+      {
+        "actor": "1:architect",
+        "text": "CI-контур на runner: воркспейс из трёх крейтов — gw-core (чистое детерминированное ядро), genome-sim (симулятор для CI), gw-bevy (оболочка по ADR-001/002).",
+        "files": []
+      },
+      {
+        "actor": "1:qa-engineer",
+        "text": "Ворота G0 встраиваются в workflow как есть: симулятор — отдел QA по вашему же GDD.",
+        "files": []
+      },
+      {
+        "actor": "1:ops-hr",
+        "text": "Кадровый разрыв закрывается: под срез нужны четыре исполнителя — запросил у отдела кадров зоны game-engine, quality, ux-ui и game-design.",
+        "files": []
+      },
+      {
+        "actor": "2:hr-department",
+        "text": "Пул проверен: четыре кандидата найдены, все active, выпускники Академии, дублей зон в зале нет. Выношу на ваше решение по каждому.",
+        "files": []
+      },
+      {
+        "actor": "1:flow-coordinator",
+        "text": "Очередь пуста: ваш раунд 2 обработан, направление GitHub runner внесено в решения.",
+        "files": []
+      },
+      {
+        "actor": "human",
+        "text": "Утверждаю",
+        "files": []
+      },
+      {
+        "actor": "2:game-developer",
+        "text": "В зале. Беру задачу T-0003-002: перенос симулятора в genome-sim под сид-регресс на runner.",
+        "files": []
+      },
+      {
+        "actor": "2:qa-engineer",
+        "text": "В зале. Ворота G0 беру как контракт CI: 112 финалов ≥ 1 %, стоп-гены — ноль, сид-регресс 10 000 на сиде 20261103.",
+        "files": []
+      },
+      {
+        "actor": "2:producer",
+        "text": "Зал укомплектован, решения приняты. Первый блокер — GitHub: чтобы runner заработал, репозиторий GWAR должен существовать, а PAT в песочнице мёртв (401).",
+        "files": []
+      },
+      {
+        "actor": "1:flow-coordinator",
+        "text": "Очередь пуста. Ждём от вас два входа: доступ к GitHub (PAT или репозиторий GWAR) и исходники симулятора v1.1.",
+        "files": []
+      },
+      {
+        "actor": "human",
+        "text": "Для игры создаем в github новый репозиторий.",
+        "files": []
+      },
+      {
+        "actor": "2:producer",
+        "text": "Принято: новый репозиторий для игры — GWAR, по правилу платформы «один проект — один репозиторий» (P-0003).",
+        "files": []
+      },
+      {
+        "actor": "1:architect",
+        "text": "Каркас T-0003-001 готов к первому коммиту: воркспейс gw-core + genome-sim + gw-bevy, 10 тестов ядра (детерминизм RNG, 8 геномов, 5 состояний спектра), workflow на runner.",
+        "files": []
+      },
+      {
+        "actor": "1:flow-coordinator",
+        "text": "Очередь пуста: раунд 4 обработан. От вас один вход — новый PAT GitHub; исходники симулятора v1.1 — вторым номером.",
+        "files": []
+      },
+      {
+        "actor": "human",
+        "text": "Если что-то не хватает в runner-е что не можете установить сами сообщайте и давайте подробную пошаговую документацию что надо делать.",
+        "files": []
+      },
+      {
+        "actor": "2:producer",
+        "text": "Проверил: в runner ничего доустанавливать руками не нужно — workflow gwar-gates сам ставит всё необходимое на каждом прогоне.",
+        "files": []
+      },
+      {
+        "actor": "1:architect",
+        "text": "Контур runner подтверждён: ubuntu-latest ставит toolchain 1.97.1 с компонентами одной командой rustup, cargo-llvm-cov ставится из crates.io — сеть на runner есть, лимитов не упираемся.",
+        "files": []
+      },
+      {
+        "actor": "1:flow-coordinator",
+        "text": "Очередь пуста: раунд 5 обработан. Ждём только PAT — пошаговая инструкция выдана; исходники симулятора v1.1 вторым номером.",
+        "files": []
+      },
+      {
+        "actor": "human",
+        "text": "Нужно написать огромный платы сюжетов с разными разветвлениями сюжета на которые влияет геном и выбор персонажей в зависимости их генома характера и поступков.",
+        "files": []
+      },
+      {
+        "actor": "2:producer",
+        "text": "Зал на месте: кикофф GENOME WAR продолжается, раунд 5, стадия обсуждения. Ваш GDD прочитан залом ранее — база кикоффа: вертикальный срез «Вышка 443-я» кампании «Гроза», 7 шагов до среза. Ждём ваших сообщений и решений по повестке демо.",
+        "files": []
+      },
+      {
+        "actor": "human",
+        "text": "Нужны 3D-объекты наполнения уровней.",
+        "files": []
+      }
+    ],
+    "queue": [],
+    "files": [
+      {
+        "id": "F-0001-39877b",
+        "name": "GDD_GENOME_WAR_v0.2.pdf",
+        "mime": "application/pdf",
+        "size": 748360
+      }
+    ],
+    "action": {
+      "type": "message",
+      "text": "Нужны 3D-объекты наполнения уровней."
+    }
+  },
   "demo": {
     "step": "first",
     "flags": {}
@@ -1460,7 +1937,7 @@
   "started": 1796985644158,
   "closed": null,
   "summary": "",
-  "updated": 1797000939555,
+  "updated": 1797001038243,
   "respDraft": "",
   "token": "7jJsorN8zh5uel-c"
 }
