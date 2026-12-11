@@ -1,0 +1,18 @@
+[
+  {
+    "id": "F-0001-ee4d87",
+    "name": "проверка-файл.txt",
+    "mime": "text/plain",
+    "size": 64,
+    "path": "F-0001-ee4d87-проверка-файл.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0002-a104a2",
+    "name": "решение.md",
+    "mime": "text/markdown",
+    "size": 91,
+    "path": "F-0002-a104a2-решение.md",
+    "from": "role"
+  }
+]
