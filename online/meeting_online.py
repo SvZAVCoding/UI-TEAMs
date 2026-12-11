@@ -211,11 +211,16 @@ def site_port(site):
     return parsed.port or (443 if parsed.scheme == 'https' else 80)
 
 
-def server_healthy(site):
+def server_healthy(site, expect_pid=None):
     try:
         req = urllib.request.Request(site.rstrip('/') + '/healthz', headers={'User-Agent': 'zai-ops'})
         with urllib.request.urlopen(req, timeout=2) as resp:
-            return resp.status == 200
+            if resp.status != 200:
+                return False
+            data = json.loads(resp.read().decode('utf-8') or '{}')
+            if expect_pid is not None and int(data.get('pid') or 0) != int(expect_pid):
+                return False
+            return True
     except Exception:
         return False
 
@@ -269,7 +274,7 @@ def ensure_server(cfg, restart=False):
     while time.time() < deadline:
         if proc.poll() is not None:
             break
-        if server_healthy(site):
+        if server_healthy(site, proc.pid):
             print(json.dumps({'server': 'started', 'site': site, 'pid': proc.pid,
                               'log': str(log_path)}, ensure_ascii=False), flush=True)
             return True
