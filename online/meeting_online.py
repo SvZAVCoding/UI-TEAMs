@@ -33,7 +33,6 @@ import sys
 import time
 import urllib.error
 import urllib.request
-import unicodedata
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -97,7 +96,7 @@ def agent_bytes(cfg, path, timeout=60):
 
 
 def slug(name):
-    value = unicodedata.normalize('NFKD', str(name)).lower().replace(' ', '-')
+    value = str(name).lower().replace(' ', '-')
     keep = ''.join((c if (c.isalnum() or c == '-') else '') for c in value)
     while '--' in keep:
         keep = keep.replace('--', '-')
