@@ -2,7 +2,7 @@
 /*
  * Мост «Совещание» онлайн — сервер (слой 3, UI-TEAMs).
  * zai-template: v1
- * version: 1.6.0
+ * version: 1.6.1
  * updated: 2026-12-11
  * description: Один запущенный Node-процесс держит одно активное совещание: окна «Совещания»
  * пишут сюда пакеты раундов (POST /api/round) и файл правды (POST /api/sync), читают события ИИ
@@ -16,11 +16,14 @@
  * прикрепляет файлы к сообщению (POST /api/files), агент читает их (/api/agent/files/{id})
  * и присылает файлы от ролей в событиях (event.files); файлы хранятся в памяти моста
  * и попадают в правду совещания (sync-truth → files/).
+ * Аудит 1.6.1: сравнение секретов по времени-константной функции, X-Content-Type-Options: nosniff
+ * на скачивании файлов, лимит тела 36 МБ (вмещает restore с полными 25 МБ вложений в base64),
+ * номера seq в restore приводятся к конечным числам.
  * Никаких зависимостей: только node:http.
  */
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -98,6 +101,17 @@ function adoptFiles(value) {
   return value;
 }
 
+/* Лимит тела запроса: restore возвращает правду и все вложения одним пакетом — до 25 МБ
+ * бинарных данных в base64 (~34 МБ) плюс состояние; 36 МБ с запасом покрывает легитимный максимум. */
+const BODY_MAX_BYTES = 36 * 1024 * 1024;
+
+/* Сравнение секретов без утечки по времени: длина и содержимое — константно. */
+function sameSecret(a, b) {
+  const x = Buffer.from(String(a || ''));
+  const y = Buffer.from(String(b || ''));
+  return x.length === y.length && x.length > 0 && timingSafeEqual(x, y);
+}
+
 function sendFile(res, f) {
   const ascii = f.name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_') || 'file';
   const buf = Buffer.from(f.data, 'base64');
@@ -105,6 +119,7 @@ function sendFile(res, f) {
     'Content-Type': f.mime,
     'Content-Length': String(buf.length),
     'Content-Disposition': 'attachment; filename="' + ascii + '"; filename*=UTF-8\'\'' + encodeURIComponent(f.name),
+    'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'no-store'
   });
   res.end(buf);
@@ -146,7 +161,7 @@ function readBody(req) {
     const chunks = [];
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > 12 * 1024 * 1024) { reject(new Error('body too large')); req.destroy(); return; }
+      if (size > BODY_MAX_BYTES) { reject(new Error('body too large')); req.destroy(); return; }
       chunks.push(chunk);
     });
     req.on('end', () => {
@@ -158,11 +173,11 @@ function readBody(req) {
   });
 }
 
-function isAgent(req) { return !!AGENT_KEY && req.headers['x-agent-key'] === AGENT_KEY; }
+function isAgent(req) { return !!AGENT_KEY && sameSecret(req.headers['x-agent-key'], AGENT_KEY); }
 
 function windowAuth(body, query) {
   const token = String((body && body.token) || query.get('token') || '');
-  return !!M.token && token === M.token;
+  return !!M.token && sameSecret(token, M.token);
 }
 
 function publicStatus() {
@@ -388,10 +403,12 @@ async function handleAgent(req, res, pathname, query, body) {
     M.token = String(body.token || randomBytes(12).toString('base64url'));
     M.state = body.state && body.state.schema ? body.state : null;
     M.stateLastEvent = Number(body.stateLastEvent) || 0;
-    M.rounds = Array.isArray(body.rounds) ? body.rounds : [];
-    M.events = Array.isArray(body.events) ? body.events : [];
-    M.roundSeq = M.rounds.reduce((m, r) => Math.max(m, r.seq || 0), 0);
-    M.eventSeq = M.events.reduce((m, e) => Math.max(m, e.seq || 0), 0);
+    /* seq из восстановленного пакета приводится к конечному числу: NaN в фильтре событий молча гасил бы все ответы. */
+    const seqOf = (v) => { const n = Number(v && v.seq); return Number.isFinite(n) ? n : 0; };
+    M.rounds = Array.isArray(body.rounds) ? body.rounds.map((r) => (r && typeof r === 'object' ? { ...r, seq: seqOf(r) } : r)) : [];
+    M.events = Array.isArray(body.events) ? body.events.map((e) => (e && typeof e === 'object' ? { ...e, seq: seqOf(e) } : e)) : [];
+    M.roundSeq = M.rounds.reduce((m, r) => Math.max(m, seqOf(r)), 0);
+    M.eventSeq = M.events.reduce((m, e) => Math.max(m, seqOf(e)), 0);
     M.stateVersion = body.state ? 1 : 0;
     files.clear(); fileSeq = 0;
     if (Array.isArray(body.files)) {
@@ -453,7 +470,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (await handleWindow(req, res, pathname, query)) { return; }
-    if (pathname === '/healthz') { jsonOut(res, 200, { ok: true, meeting: !!M.launch, pid: process.pid, version: '1.6.0' }); return; }
+    if (pathname === '/healthz') { jsonOut(res, 200, { ok: true, meeting: !!M.launch, pid: process.pid, version: '1.6.1' }); return; }
     res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ error: 'not found' }));
   } catch (err) {

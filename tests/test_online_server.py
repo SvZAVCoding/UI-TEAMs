@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Сквозной тест сервера моста: файлы человека и роли, скачивание, лимиты.
+"""Сквозные тесты сервера моста: файлы человека и роли, скачивание, лимиты,
+санитизация seq в restore и заголовки скачивания.
 
 Поднимает online/server.mjs на свободном порту, проверяет запуск совещания,
-загрузку файла человеком, событие роли с файлом и скачивание обоих файлов.
+загрузку файла человеком, событие роли с файлом, скачивание обоих файлов,
+аудит 1.6.1: номера seq в restore приводятся к числам (мусорный seq не гасит
+очередь событий), скачивание отдаёт X-Content-Type-Options: nosniff,
+чужой токен окна и чужой ключ агента отклоняются.
 
-Version: 1.0.0
+Version: 1.1.0
 Updated: 2026-12-11
 """
 
@@ -108,6 +112,70 @@ def test_online_files_roundtrip():
         assert role_file[0]["name"] == "роль.txt"
         status, body = request(base, "/api/agent/files/" + role_file[0]["id"], None, key)
         assert status == 200 and body == "файл роли".encode("utf-8"), body
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+
+
+def test_restore_seq_nosniff_and_auth():
+    """Аудит 1.6.1: мусорные seq в restore не гасят события, скачивание с nosniff, чужие секреты отклоняются.
+
+    Returns:
+        None: Ошибка теста падает ассертом.
+    """
+    port = free_port()
+    base = f"http://127.0.0.1:{port}"
+    key = "test-agent-key"
+    proc = subprocess.Popen(
+        ["node", "server.mjs"], cwd=str(ONLINE),
+        env={"PORT": str(port), "AGENT_KEY": key, "PATH": os.environ["PATH"]},
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        wait_health(base, proc)
+        launch = {
+            "contract": "meeting-packet", "version": "1.3.0", "kind": "launch",
+            "meeting": {"id": "M-9002", "type": "kickoff"},
+            "project": {"id": None, "name": "Аудит", "new": True, "profile": "S", "lifecycle_stage": "intake"},
+            "mode": "online", "participants": [{"slug": "producer", "layer": 2}],
+        }
+        # restore с мусорными seq: строки вместо чисел не должны ломать нумерацию событий
+        status, body = request(base, "/api/agent/restore", {
+            "launch": launch, "token": "audittest123",
+            "rounds": [{"seq": "abc", "packet": {"kind": "request"}}],
+            "events": [{"seq": "x", "packet": {"kind": "response"}}]}, key)
+        assert status == 200, body
+
+        packet = {
+            "contract": "meeting-packet", "version": "1.3.0", "kind": "response",
+            "meeting_id": "M-9002", "round": 1,
+            "events": [{"type": "role_reply", "role": {"slug": "producer", "layer": 2}, "text": "после restore"}],
+        }
+        status, body = request(base, "/api/agent/events", {"packet": packet}, key)
+        assert status == 200, body
+
+        status, body = request(base, "/api/events?token=audittest123&after=0")
+        events = json.loads(body)["events"]
+        assert status == 200 and len(events) == 1, body
+        assert events[0]["packet"]["events"][0]["text"] == "после restore"
+
+        # скачивание файла: nosniff и отказ без токена
+        data = base64.b64encode("аудит".encode("utf-8")).decode("ascii")
+        status, body = request(base, "/api/files", {
+            "token": "audittest123", "name": "аудит.txt", "mime": "text/plain", "data": data})
+        assert status == 200, body
+        file_id = json.loads(body)["file"]["id"]
+        req = urllib.request.Request(base + f"/api/files/{file_id}?token=audittest123")
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+            assert resp.read() == "аудит".encode("utf-8")
+        status, _ = request(base, f"/api/files/{file_id}?token=wr0ng-token")
+        assert status == 403
+        status, _ = request(base, "/api/agent/status", None, agent_key="wr0ng-key")
+        assert status == 403
     finally:
         proc.terminate()
         try:
