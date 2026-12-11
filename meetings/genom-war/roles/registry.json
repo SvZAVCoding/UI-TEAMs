@@ -1,0 +1,114 @@
+{
+  "Мастер-планов": {
+    "file": "roles/Мастер-планов.md",
+    "layer": 1,
+    "competencies": [
+      "анализ корневых задач",
+      "декомпозиция",
+      "критерии приёмки",
+      "мастер-планы"
+    ]
+  },
+  "Координатор": {
+    "file": "roles/Координатор.md",
+    "layer": 1,
+    "competencies": [
+      "маршрутизация по плану",
+      "приёмка по критериям",
+      "handoff-раунды"
+    ]
+  },
+  "Отдел кадров": {
+    "file": "roles/Отдел кадров.md",
+    "layer": 2,
+    "competencies": [
+      "подбор ролей",
+      "сборка промптов ролей",
+      "hr_proposal/hr_result"
+    ]
+  },
+  "product-owner": {
+    "file": ".ai/registry/roles.json",
+    "layer": 1,
+    "competencies": [
+      "требования и критерии приёмки"
+    ]
+  },
+  "architect": {
+    "file": ".ai/registry/roles.json",
+    "layer": 1,
+    "competencies": [
+      "технический дизайн и стек"
+    ]
+  },
+  "critic": {
+    "file": ".ai/registry/roles.json",
+    "layer": 1,
+    "competencies": [
+      "независимая оценка и вердикт"
+    ]
+  },
+  "idea-generator": {
+    "file": ".ai/registry/roles.json",
+    "layer": 1,
+    "competencies": [
+      "варианты и гипотезы"
+    ]
+  },
+  "qa-engineer": {
+    "file": ".ai/registry/roles.json",
+    "layer": 1,
+    "competencies": [
+      "тест-планы и верификация DoD"
+    ]
+  },
+  "ops-hr": {
+    "file": ".ai/registry/roles.json",
+    "layer": 1,
+    "competencies": [
+      "создание и сопровождение ролей"
+    ]
+  },
+  "producer": {
+    "file": ".ai/hr/role-pool.json",
+    "layer": 2,
+    "competencies": [
+      "management"
+    ]
+  },
+  "hr-department": {
+    "file": ".ai/hr/role-pool.json",
+    "layer": 2,
+    "competencies": [
+      "staffing"
+    ]
+  },
+  "game-developer": {
+    "file": ".ai/hr/role-pool.json",
+    "layer": 2,
+    "competencies": [
+      "game-engine"
+    ]
+  },
+  "qa-engineer-2": {
+    "file": ".ai/hr/role-pool.json",
+    "layer": 2,
+    "competencies": [
+      "quality"
+    ]
+  },
+  "ux-ui-designer": {
+    "file": ".ai/hr/role-pool.json",
+    "layer": 2,
+    "competencies": [
+      "ux-ui"
+    ]
+  },
+  "game-designer": {
+    "file": ".ai/hr/role-pool.json",
+    "layer": 2,
+    "competencies": [
+      "game-design"
+    ]
+  }
+}
