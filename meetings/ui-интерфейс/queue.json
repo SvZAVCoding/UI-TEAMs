@@ -8,7 +8,7 @@
       "to": null,
       "text": "Нужно сделать возможность вставлять из буфера скриншот.",
       "added_round": 3,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-2",
@@ -18,7 +18,7 @@
       "to": null,
       "text": "Когда появляется очередь она занимает почти весь экран нужно исправить.",
       "added_round": 3,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-3",
@@ -28,7 +28,7 @@
       "to": null,
       "text": "Разъезжается интерфейс, то текст нельзя написать, то верхней шапка пропадает.",
       "added_round": 3,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-4",
@@ -38,8 +38,48 @@
       "to": null,
       "text": "open in new tab открывается без старых совещаний.",
       "added_round": 3,
+      "status": "routed"
+    },
+    {
+      "id": "Q-5",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "id у совещаний у всех один M-0000",
+      "added_round": 4,
+      "status": "pending"
+    },
+    {
+      "id": "Q-6",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Окно чата невидно из-за списка очереди.",
+      "added_round": 4,
+      "status": "pending"
+    },
+    {
+      "id": "Q-7",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Добавь скроллинг всего окна если оно не помещается.",
+      "added_round": 4,
+      "status": "pending"
+    },
+    {
+      "id": "Q-8",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "в браузере не должно чего-то хранится все должно хранится в файлах",
+      "added_round": 4,
       "status": "pending"
     }
   ],
-  "taken_at": 1796997257265
+  "taken_at": 1796998612446
 }
