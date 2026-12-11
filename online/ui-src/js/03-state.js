@@ -90,6 +90,7 @@ function newState(cfg) {
     hr: [],
     queue: [],
     qid: 0,
+    roleChain: 0,
     files: [],
     roleStatus: {},
     log: [],

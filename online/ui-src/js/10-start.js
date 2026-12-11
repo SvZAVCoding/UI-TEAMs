@@ -170,6 +170,7 @@ function startMeeting(cfg) {
   state = restored ? stored : fresh;
   if (!Array.isArray(state.queue)) { state.queue = []; }   /* сохранения версии до 1.1.0 — очереди ещё не было */
   if (!state.qid) { state.qid = 0; }
+  if (typeof state.roleChain !== 'number') { state.roleChain = 0; }   /* раунды ролей (v1.9.0) */
   if (!Array.isArray(state.files)) { state.files = []; }
   if (!state.roleStatus) { state.roleStatus = {}; }
   /* Файл правды мог прийти неполным (старое сохранение, чужое окно): добираем недостающие поля. */

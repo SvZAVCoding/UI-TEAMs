@@ -4,6 +4,7 @@ const REQUIRED = {
   system: ['text'],
   project: ['project'],
   role_reply: ['role', 'text'],
+  handoff: ['from', 'to', 'text'],
   dispute: ['question', 'positions', 'resolution'],
   agenda_proposal: ['items'],
   agenda_update: ['n', 'item_status'],
@@ -196,6 +197,25 @@ function applyEvent(ev) {
       if (role) { state.roleStatus[keyOf(role)] = rs.status; }
     });
     pushLog({ kind: 'queue_note', text: 'Координатор потока: ' + (ev.coordinator_note || 'очередь обновлена') });
+  } else if (type === 'handoff') {
+    /* Раунд ролей (v1.9.0): роль передаёт задание другой роли через чат. Сообщение встаёт
+       в очередь и образует следующий раунд — исполнитель отвечает в новом раунде, не в этом. */
+    const from = normalizeRole(ev.from);
+    const to = normalizeRole(ev.to);
+    if (!from || !to) { pushLog({ kind: 'note', text: 'Передача задания пропущена: не распознаны роли.' }); return; }
+    state.qid = (state.qid || 0) + 1;
+    const item = {
+      id: 'Q-' + state.qid,
+      from: { slug: from.slug, layer: from.layer },
+      to: { slug: to.slug, layer: to.layer },
+      text: String(ev.text || ''),
+      added_round: (state.round || 0) + 1,
+      status: 'pending'
+    };
+    state.queue.push(item);
+    if (state.roleStatus) { state.roleStatus[keyOf(from)] = 'replied'; }
+    pushLog({ kind: 'handoff', from: from, to: to, text: item.text, id: item.id });
+    state.transcript.push({ actor: keyOf(from), text: item.text, to: keyOf(to) });
   }
 }
 

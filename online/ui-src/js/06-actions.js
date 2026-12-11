@@ -53,6 +53,8 @@ function buildRequest(action, queue) {
     if (a.type === 'message') {
       item.text = a.text;
       if (a.to && a.to !== 'all') { item.to = roleRef(a.to); }
+      /* Раунд ролей (v1.9.0): переданное задание уходит с отправителем-ролью — ИИ отвечает как исполнитель. */
+      if (a.from && a.from !== '0:human') { item.from = roleRef(a.from); }
       if (a.files && a.files.length) { item.files = a.files.map(fileShort).filter(Boolean); }
     }
     if (a.type === 'approve_agenda') { item.agenda = a.agenda; }
@@ -120,18 +122,33 @@ function queueAction(action) {
   toast('Сообщение ' + item.id + ' в очереди: координатор потока передаст его ролям следующим раундом.');
 }
 
-/* После ответа ИИ очередь сама становится следующим раундом — человек ничего не пересылает вручную. */
+/* После ответа ИИ очередь сама становится следующим раундом — человек ничего не пересылает вручную.
+   С 1.9.0 очередь двусторонняя: передача задания между ролями (handoff) тоже образует раунд —
+   исполнитель отвечает в новом раунде, а не в том, где задание дали. Цепочка раундов ролей
+   без человека ограничена, чтобы зал не говорил сам с собой бесконечно. */
+const ROLE_ROUND_LIMIT = 5;
+
 function flushQueue() {
-  const pending = pendingQueue();
+  const pending = pendingAll();
   if (!pending.length || state.stage === 'closed') { return false; }
   const last = pending[pending.length - 1];
+  const fromRole = !!(last.from && last.from.slug !== 'human');
+  if (fromRole && (state.roleChain || 0) >= ROLE_ROUND_LIMIT) {
+    state.hint = 'Роли передавали задания по кругу — теперь слово за вами: напишите сообщение, и раунд продолжится.';
+    renderHint();
+    return false;
+  }
   const action = { type: 'message', text: last.text, to: last.to ? keyOf(last.to) : 'all', files: last.files || [] };
+  if (fromRole) { action.from = keyOf(last.from); }
   const earlier = pending.slice(0, -1).map(function (m) {
-    return { type: 'message', text: m.text, to: m.to ? keyOf(m.to) : 'all', files: m.files || [] };
+    const one = { type: 'message', text: m.text, to: m.to ? keyOf(m.to) : 'all', files: m.files || [] };
+    if (m.from && m.from.slug !== 'human') { one.from = keyOf(m.from); }
+    return one;
   });
-  /* Ожидающие сообщения человека помечаются переданными: полный срез уйдёт в пакете раунда. */
+  /* Ожидающие сообщения помечаются переданными: полный срез уйдёт в пакете раунда. */
   pending.forEach(function (m) { m.status = 'routed'; });
   state.round += 1;
+  state.roleChain = fromRole ? (state.roleChain || 0) + 1 : 0;
   state.respDraft = '';
   if (state.mode === 'bridge') {
     state.pending = buildRequest(action, earlier);
@@ -163,6 +180,7 @@ function humanAction(action) {
   if (playing || state.pending) { return; }
   prepareAction(action);
   state.round += 1;
+  state.roleChain = 0;   /* раунд человека разрывает цепочку раундов ролей (v1.9.0) */
   state.pending = null;
   state.respDraft = '';
   if (action.type === 'message') {

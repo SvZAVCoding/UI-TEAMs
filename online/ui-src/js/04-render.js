@@ -16,6 +16,12 @@ function pendingQueue() {
   return (state.queue || []).filter(function (m) { return m.status === 'pending' && m.from && m.from.slug === 'human'; });
 }
 
+/* Все ожидающие сообщения очереди — человека и передач заданий между ролями (v1.9.0):
+   каждая передача образует следующий раунд, исполнитель отвечает в новом раунде. */
+function pendingAll() {
+  return (state.queue || []).filter(function (m) { return m.status === 'pending'; });
+}
+
 /* Имя участника очереди: человек или роль зала. */
 function actorLabel(a) {
   if (!a || !a.slug || a.slug === 'human') { return 'Вы'; }
@@ -511,6 +517,15 @@ function logNode(item) {
   }
   if (item.kind === 'human_action') {
     return el('<div class="ev ev-system"><span>' + esc(item.text) + '</span></div>');
+  }
+  if (item.kind === 'handoff') {
+    /* Передача задания между ролями: роль пишет роли в чате — следующий раунд за исполнителем. */
+    const from = infoOf(item.from);
+    const to = infoOf(item.to);
+    return el('<div class="ev ev-system handoff"><span class="handoff-line">' + icon('link') +
+      '<b>' + esc(from.title) + '</b><span class="handoff-arrow">→</span><b>' + esc(to.title) + '</b>' +
+      '<span class="handoff-text">' + esc(item.text) + '</span>' +
+      '<span class="chip">задание в очередь · ' + esc(item.id) + '</span></span></div>');
   }
   if (item.kind === 'role_reply') { return el(wrapMsg(item, item.role, replyBody(item))); }
   if (item.kind === 'report') {

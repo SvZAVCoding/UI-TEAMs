@@ -52,16 +52,35 @@ def test_assemble_is_deterministic_and_complete():
     second = build_ui.assemble(REAL_UI)
     assert first == second
     assert first.startswith("<!DOCTYPE html>\n<!-- zai-template: v1")
-    assert "version: 1.8.0" in first
+    assert "version: 1.9.0" in first
     assert "const REQUIRED = {" in first
     assert "function renderActiveMeeting" in first
     assert 'id="activeBox"' in first
     assert 'id="activeItems"' in first
     assert "скриншот-" in first
     assert "max-height: min(240px, 32vh)" in first
-    assert "PAGE_VER = '1.8.0'" in first
+    assert "PAGE_VER = '1.9.0'" in first
     assert "file-media" in first
     assert first.rstrip().endswith("</html>")
+
+
+def test_role_rounds_are_in_build():
+    """Раунды ролей (v1.9.0): handoff в контракте, очередь и предохранитель цепочки.
+
+    Сборка обязана нести событие handoff, очередь передач заданий между ролями,
+    поле from в пакете раунда и ограничение цепочки раундов ролей.
+
+    Returns:
+        None: Ошибка теста падает ассертом.
+    """
+    first = build_ui.assemble(REAL_UI)
+    assert "handoff: ['from', 'to', 'text']" in first
+    assert "type === 'handoff'" in first
+    assert "function pendingAll()" in first
+    assert "const ROLE_ROUND_LIMIT = 5" in first
+    assert "state.roleChain" in first
+    assert "item.from = roleRef(a.from)" in first
+    assert "handoff-line" in first
 
 
 def test_assemble_without_page_is_error(tmp_path):

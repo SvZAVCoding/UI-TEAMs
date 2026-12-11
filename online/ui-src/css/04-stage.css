@@ -46,6 +46,14 @@
 }
 .ev-system::before, .ev-system::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .ev-system span { flex: none; text-align: center; max-width: 80%; }
+/* Передача задания между ролями (v1.9.0): строка «роль → роль: текст» вместо линии-разделителя. */
+.ev-system.handoff { display: block; }
+.ev-system.handoff::before, .ev-system.handoff::after { display: none; }
+.handoff-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; text-align: left; }
+.handoff-line svg { width: 14px; height: 14px; flex: none; }
+.handoff-line b { color: var(--text-2); font-weight: 600; }
+.handoff-arrow { color: var(--text-3); }
+.handoff-text { color: var(--text-2); }
 .ev-stage {
   margin: 20px 0 16px;
   font-size: 13px; font-weight: 700; color: var(--accent);
