@@ -453,7 +453,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (await handleWindow(req, res, pathname, query)) { return; }
-    if (pathname === '/healthz') { jsonOut(res, 200, { ok: true, meeting: !!M.launch }); return; }
+    if (pathname === '/healthz') { jsonOut(res, 200, { ok: true, meeting: !!M.launch, pid: process.pid, version: '1.6.0' }); return; }
     res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ error: 'not found' }));
   } catch (err) {
