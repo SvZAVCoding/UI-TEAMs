@@ -1,0 +1,87 @@
+/* ---------- Адаптивность ---------- */
+.backdrop { display: none; }
+.mobnav { display: none; }
+
+@media (max-width: 1240px) {
+  .app { grid-template-columns: 248px minmax(0, 1fr) 336px; }
+}
+
+@media (max-width: 1040px) {
+  .app { grid-template-columns: 248px minmax(0, 1fr); grid-template-areas: "top top" "hall stage"; }
+  .panel {
+    position: fixed; top: 56px; right: 0; bottom: 0;
+    width: min(400px, 94vw); z-index: 40;
+    transform: translateX(105%); transition: transform .25s ease;
+    box-shadow: var(--shadow);
+  }
+  body.panel-open .panel { transform: none; }
+  body.panel-open .backdrop { display: block; position: fixed; inset: 56px 0 0 0; z-index: 35; background: rgba(17, 24, 39, .35); }
+}
+
+@media (max-width: 740px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top" "stage" "nav";
+  }
+  .topbar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
+  .brand-sub { display: none; }
+  .proj { flex-basis: 100%; order: 3; flex-wrap: wrap; gap: 6px; }
+  .proj-name { font-size: 15px; max-width: none; }
+  .hall {
+    display: none; border-right: 0;
+  }
+  /* Вид «Зал» занимает место сцены (область stage всегда есть в карте областей), сцена скрывается. */
+  body[data-view="hall"] .hall { display: flex; grid-area: stage; min-height: 0; }
+  body[data-view="hall"] .stage { display: none; }
+  .panel { top: 0; width: 100vw; }
+  body.panel-open .backdrop { inset: 0; }
+  .stepper { padding: 8px 12px 2px; }
+  .step:not(.current):not(.done) .step-label { display: none; }
+  .hint-line { padding: 6px 12px; }
+  .transcript { padding: 12px; }
+  .human-bubble { max-width: 90%; }
+  .blocks { grid-template-columns: max-content minmax(0, 1fr); }
+  .composer { padding: 8px 10px 10px; }
+  .composer select { max-width: 132px; }
+  .composer .btn-primary span { display: none; }
+  .composer .btn-primary svg { display: block; }
+  .composer-note { display: none; }
+  .panel { top: 0; }
+  .mobnav {
+    grid-area: nav; display: flex;
+    border-top: 1px solid var(--line); background: var(--surface);
+  }
+  .mobnav button {
+    flex: 1; border: 0; background: none; padding: 7px 4px 9px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 11.5px; font-weight: 600; color: var(--text-3);
+  }
+  .mobnav button.on { color: var(--accent); }
+  .mobnav svg { width: 20px; height: 20px; }
+  .launch-card { grid-template-columns: minmax(0, 1fr); }
+  .launch-hero, .launch-form { padding: 22px 20px; }
+  .launch-hero h1 { font-size: 24px; }
+  .field-row { grid-template-columns: 1fr; }
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .bridge-bar { margin: 0 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- Низкие окна: скроллится всё окно ---------- */
+/* Экран по высоте не вмещает трёхпанельный зал (нетбук, уменьшенное окно, большая очередь):
+      раскладка превращается в обычный поток, шапка залипает, зал и панель получают свои высоты,
+и вся страница скроллится — интерфейс больше не обрезается молча.
+*/
+@media (max-height: 620px) {
+  .app { display: block; height: auto; min-height: 100%; overflow: visible; }
+  .topbar { position: sticky; top: 0; z-index: 45; }
+  .hall { max-height: 40vh; }
+  .stage { min-height: 75vh; }
+  .panel { position: static; transform: none; width: auto; max-height: none; box-shadow: none; }
+  .panel-body { max-height: 55vh; }
+  .transcript { min-height: 180px; }
+}

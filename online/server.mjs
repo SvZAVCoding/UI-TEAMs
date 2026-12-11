@@ -2,7 +2,7 @@
 /*
  * Мост «Совещание» онлайн — сервер (слой 3, UI-TEAMs).
  * zai-template: v1
- * version: 1.6.1
+ * version: 1.7.0
  * updated: 2026-12-11
  * description: Один запущенный Node-процесс держит одно активное совещание: окна «Совещания»
  * пишут сюда пакеты раундов (POST /api/round) и файл правды (POST /api/sync), читают события ИИ
@@ -19,6 +19,9 @@
  * Аудит 1.6.1: сравнение секретов по времени-константной функции, X-Content-Type-Options: nosniff
  * на скачивании файлов, лимит тела 36 МБ (вмещает restore с полными 25 МБ вложений в base64),
  * номера seq в restore приводятся к конечным числам.
+ * С 1.7.0: GET /api/active — публичный статус активного совещания (проект + токен) для
+ * стартового экрана («открыть в новой вкладке» не теряет совещание); POST /api/window/create
+ * принимает токен прошлой сессии и переиспользует его — ссылка /m/{токен} живёт и после перезагрузки.
  * Никаких зависимостей: только node:http.
  */
 import http from 'node:http';
@@ -216,6 +219,18 @@ async function handleWindow(req, res, pathname, query) {
     return true;
   }
 
+  /* Публичный статус активного совещания для стартового экрана: «открыть в новой вкладке»
+   * без ссылки-токена показывает карту «Продолжить активное совещание» и ведёт на /m/{токен}. */
+  if (req.method === 'GET' && pathname === '/api/active') {
+    jsonOut(res, 200, {
+      open: !!M.launch && !M.closedAt,
+      token: M.launch && !M.closedAt ? M.token : '',
+      meeting_id: M.launch && M.launch.meeting ? M.launch.meeting.id : null,
+      project: M.launch && M.launch.project ? M.launch.project.name : null
+    });
+    return true;
+  }
+
   /* Страница по ссылке-адресу /m/{токен} (с 1.4.1): обычный URL без дописывания хэша. */
   if (req.method === 'GET' && /^\/m\/[A-Za-z0-9_-]{6,64}$/.test(pathname)) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -266,7 +281,10 @@ async function handleWindow(req, res, pathname, query) {
       return true;
     }
     M.launch = l;
-    M.token = randomBytes(12).toString('base64url');
+    /* Окно может передать токен прошлой сессии: тогда переиспользуем его — ссылка /m/{токен}
+     * остаётся живой после перезагрузки, ответы ИИ не теряются между сессиями. */
+    const resumeToken = String(body.token || '');
+    M.token = /^[A-Za-z0-9_-]{6,64}$/.test(resumeToken) ? resumeToken : randomBytes(12).toString('base64url');
     M.state = body.state && body.state.schema === 'zai-meeting-state/1' ? body.state : null;
     M.stateLastEvent = Number(body.lastEvent) || 0;
     M.rounds = []; M.events = []; M.roundSeq = 0; M.eventSeq = 0;
@@ -470,7 +488,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (await handleWindow(req, res, pathname, query)) { return; }
-    if (pathname === '/healthz') { jsonOut(res, 200, { ok: true, meeting: !!M.launch, pid: process.pid, version: '1.6.1' }); return; }
+    if (pathname === '/healthz') { jsonOut(res, 200, { ok: true, meeting: !!M.launch, pid: process.pid, version: '1.7.0' }); return; }
     res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ error: 'not found' }));
   } catch (err) {

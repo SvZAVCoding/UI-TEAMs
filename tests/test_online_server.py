@@ -7,8 +7,11 @@
 аудит 1.6.1: номера seq в restore приводятся к числам (мусорный seq не гасит
 очередь событий), скачивание отдаёт X-Content-Type-Options: nosniff,
 чужой токен окна и чужой ключ агента отклоняются.
+С 1.7.0: GET /api/active отдаёт стартовому экрану проект и токен активного
+совещания, а POST /api/window/create переиспользует валидный токен прошлой
+сессии — ссылка /m/{токен} живёт и после перезагрузки.
 
-Version: 1.1.0
+Version: 1.2.0
 Updated: 2026-12-11
 """
 
@@ -176,6 +179,66 @@ def test_restore_seq_nosniff_and_auth():
         assert status == 403
         status, _ = request(base, "/api/agent/status", None, agent_key="wr0ng-key")
         assert status == 403
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+
+
+def test_active_endpoint_and_token_reuse():
+    """1.7.0: стартовый экран видит активное совещание, window/create переиспользует токен.
+
+    Returns:
+        None: Ошибка теста падает ассертом.
+    """
+    port = free_port()
+    base = f"http://127.0.0.1:{port}"
+    key = "test-agent-key"
+    proc = subprocess.Popen(
+        ["node", "server.mjs"], cwd=str(ONLINE),
+        env={"PORT": str(port), "AGENT_KEY": key, "PATH": os.environ["PATH"]},
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        wait_health(base, proc)
+
+        # пустой мост: стартовый экран честно говорит «нет активного совещания»
+        status, body = request(base, "/api/active")
+        active = json.loads(body)
+        assert status == 200 and active["open"] is False and active["token"] == ""
+
+        launch = {
+            "contract": "meeting-packet", "version": "1.3.0", "kind": "launch",
+            "meeting": {"id": "M-9003", "type": "kickoff"},
+            "project": {"id": None, "name": "Токен сессии", "new": True, "profile": "S", "lifecycle_stage": "intake"},
+            "mode": "online", "participants": [{"slug": "producer", "layer": 2}],
+        }
+
+        # окно перерегистрировало совещание с прежним валидным токеном — мост переиспользует его
+        status, body = request(base, "/api/window/create", {"launch": launch, "token": "resume-tok-77"})
+        assert status == 200, body
+        assert json.loads(body)["token"] == "resume-tok-77"
+
+        status, body = request(base, "/api/active")
+        active = json.loads(body)
+        assert active["open"] is True
+        assert active["token"] == "resume-tok-77"
+        assert active["project"] == "Токен сессии" and active["meeting_id"] == "M-9003"
+
+        # токен-мусор не переиспользуется: мост выдаёт свой
+        status, body = request(base, "/api/window/create", {"launch": launch, "token": "ко"})
+        assert status == 200, body
+        fresh_token = json.loads(body)["token"]
+        assert fresh_token != "ко" and len(fresh_token) >= 6
+
+        # закрытое совещание больше не «активное»
+        status, body = request(base, "/api/close", {"token": fresh_token})
+        assert status == 200
+        status, body = request(base, "/api/active")
+        active = json.loads(body)
+        assert active["open"] is False and active["token"] == ""
     finally:
         proc.terminate()
         try:

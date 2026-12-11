@@ -1,0 +1,127 @@
+<body data-view="stage">
+<div id="jsDead" style="position:fixed;top:0;left:0;right:0;z-index:9999;padding:14px 18px;background:#b3261e;color:#fff;font:14px/1.5 system-ui,sans-serif;">⚠
+  Если вы видите эту полосу — в этом окне JavaScript не запустился, кнопки работать не будут. Скачайте файл и откройте его в обычном браузере (Chrome, Firefox, Edge, Safari) — в окне предпросмотра чата скрипты часто отключены.</div>
+<!-- Пакет запуска: tools/meeting_ui.py launch вшивает сюда JSON контракта meeting-packet (kind: launch). В шаблоне репозитория пакет пуст (null) — открывается экран запуска. -->
+<script id="meeting-launch" type="application/json">null</script>
+
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">С</span>
+      <div>
+        <div class="brand-title">Совещание</div>
+        <div class="brand-sub">Z.AI Studio · слой 2</div>
+      </div>
+    </div>
+    <div class="proj">
+      <div class="proj-name" id="projName">Проект</div>
+      <div class="proj-meta" id="projMeta"></div>
+    </div>
+    <div class="top-actions">
+      <span class="chip chip-accent" id="modeChip">Мост к ИИ</span>
+      <span class="chip" id="netChip" hidden></span>
+      <span class="chip chip-warn" id="queueChip" hidden>Очередь: 0</span>
+      <button class="icon-btn" id="btnHelp" type="button" aria-label="Как это работает"></button>
+      <button class="icon-btn" id="btnTheme" type="button" aria-label="Сменить тему"></button>
+      <button class="icon-btn" id="btnPanel" type="button" aria-label="Открыть панель повестки и доски"></button>
+      <button class="icon-btn" id="btnMenu" type="button" aria-label="Меню совещания"></button>
+    </div>
+  </header>
+
+  <aside class="hall" aria-label="Зал совещания">
+    <div class="hall-head">
+      <div class="hall-title">Зал совещания</div>
+      <div class="hall-count" id="hallCount"></div>
+    </div>
+    <div class="hall-scroll" id="hallGroups"></div>
+    <div class="hr-box" id="hrBox"></div>
+  </aside>
+
+  <main class="stage">
+    <div class="stepper" id="stepper" aria-label="Этапы совещания"></div>
+    <div class="hint-line" id="hintLine"></div>
+    <div class="transcript" id="transcript" role="log" aria-live="polite" aria-label="Ход совещания"></div>
+    <div class="bridge-bar" id="bridgeBar" hidden></div>
+    <div class="composer">
+      <div class="attach-bar" id="attachBar" hidden></div>
+      <div class="queue-box" id="queueBox" hidden></div>
+      <div class="quick" id="quick"></div>
+      <div class="composer-row">
+        <select id="to" aria-label="Кому адресовано сообщение"></select>
+        <textarea id="msg" rows="1" placeholder="Напишите залу…" aria-label="Сообщение залу"></textarea>
+        <button class="btn" id="attach" type="button" aria-label="Прикрепить файл" title="Прикрепить файл (до 5 МБ)"><span id="attachIcon"></span></button>
+        <input id="fileInput" type="file" multiple hidden>
+        <button class="btn" id="enqueue" type="button" aria-label="Поставить в очередь, не отправляя раунд" title="В очередь — без отправки раунда: можно накопить несколько сообщений"><span>＋</span></button>
+        <button class="btn btn-primary" id="send" type="button" aria-label="Отправить"><span>Отправить</span></button>
+      </div>
+      <div class="composer-note" id="composerNote"></div>
+    </div>
+  </main>
+
+  <aside class="panel" aria-label="Повестка, решения, доска и мост к ИИ">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="panel-body" id="panelBody"></div>
+  </aside>
+
+  <nav class="mobnav" id="mobnav" aria-label="Разделы совещания"></nav>
+  <div class="backdrop" id="backdrop"></div>
+</div>
+
+<div class="app" id="launchView">
+  <div class="launch">
+    <div class="launch-card">
+      <div class="launch-hero">
+        <span class="chip chip-accent" id="launchVer">Контракт meeting-packet 1.3.0</span>
+        <h1>Совещание <span>человека и ролей</span> студии</h1>
+        <p>Один зал для слоёв платформы и студии: обсуждение, решения, кадры и параллельная реализация проекта — по протоколу совещаний. Писать можно в любой момент: пока роли отвечают, ваши сообщения копятся в очереди.</p>
+        <div class="launch-steps">
+          <div class="launch-step"><b>1</b><div>Напишите в чате ИИ: «Запусти совещание по проекту …» — ИИ соберёт зал и откроет интерфейс уже в ожидании вашего первого сообщения.</div></div>
+          <div class="launch-step"><b>2</b><div>Пишите залу когда угодно: сообщения во время ответа ролей встают в очередь — как и сообщения самих ролей. Координатор потока (роль платформы) передаёт их адресатам в порядке поступления, статусы видны в панели «Очередь» и точками в зале.</div></div>
+          <div class="launch-step"><b>3</b><div>Отдел кадров подключает недостающие роли, задачи идут на доску — проект реализуется по ходу совещания.</div></div>
+        </div>
+        <div id="launchScheme"></div>
+      </div>
+      <form class="launch-form" id="launchForm">
+        <h2>Открыть совещание вручную</h2>
+        <div class="field">
+          <label for="lfName">Название проекта</label>
+          <input id="lfName" type="text" maxlength="80" placeholder="Например: Трекер привычек" autocomplete="off">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="lfType">Тип совещания</label>
+            <select id="lfType"></select>
+          </div>
+          <div class="field">
+            <label for="lfProfile">Профиль масштаба</label>
+            <select id="lfProfile">
+              <option value="S">S — скрипт или утилита</option>
+              <option value="M" selected>M — приложение или сайт</option>
+              <option value="L">L — профессиональный софт</option>
+              <option value="XL">XL — ААА-игра</option>
+            </select>
+          </div>
+        </div>
+        <label class="check"><input id="lfNew" type="checkbox" checked> Новый проект: в зале роли слоя 1, исполнителей подключает отдел кадров</label>
+        <button class="btn btn-primary" type="submit" id="lfStart">Начать совещание</button>
+        <button class="btn" type="button" id="lfDemo">Посмотреть демо-сценарий</button>
+        <section class="resume" id="activeBox" hidden aria-label="Активное совещание на мосту">
+          <h3>Активное совещание на мосту</h3>
+          <div class="resume-item">
+            <div class="resume-text"><b id="activeName">Совещание</b><small>Идёт прямо сейчас — продолжить в этой вкладке</small></div>
+            <button class="btn btn-primary" type="button" id="activeGo">Продолжить</button>
+          </div>
+        </section>
+        <section class="resume" id="resumeBox" hidden aria-label="Сохранённые совещания">
+          <h3 id="resumeTitle">Сохранённые совещания в этом браузере</h3>
+          <div id="resumeItems"></div>
+        </section>
+        <p class="muted">При запуске вручную идентификаторы проекта и протокола присвоит ИИ при первом пакете. На сервере моста совещание подключается к ИИ автоматически: раунды и правда уходят на сервер, локальная копия страницы работает через пакеты вручную. Демо отвечает встроенным сценарием, а не моделью.</p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="modals"></div>
+<div class="toasts" id="toasts"></div>
+

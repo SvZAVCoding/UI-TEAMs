@@ -1,0 +1,79 @@
+/* ---------- Зал (левая колонка) ---------- */
+.hall {
+  grid-area: hall;
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--surface-2);
+  border-right: 1px solid var(--line);
+}
+.hall-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  padding: 14px 16px 8px;
+}
+.hall-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); }
+.hall-count { font-size: 12px; color: var(--text-3); }
+.hall-scroll { overflow-y: auto; padding: 0 10px 12px; flex: 1; min-height: 0; }
+.hall-group { margin-bottom: 10px; }
+.group-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 650; color: var(--text-2);
+  padding: 8px 6px 4px;
+}
+.group-label .dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot-l1 { background: var(--l1); }
+.dot-l2 { background: var(--l2); }
+.dot-pending { background: var(--warn); }
+
+.member {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 8px; border-radius: 10px;
+  transition: background .15s ease;
+}
+.member:hover { background: var(--surface); }
+.member.is-speaking { background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.member.is-new { animation: pop .5s ease; }
+@keyframes pop { 0% { transform: scale(.96); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.m-body { min-width: 0; flex: 1; }
+.m-name { font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-sub { font-size: 12px; color: var(--text-3); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.avatar {
+  --ring: var(--l1);
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; letter-spacing: .02em;
+  background: var(--surface); color: var(--ring);
+  box-shadow: inset 0 0 0 2px var(--ring);
+  position: relative;
+}
+.avatar.l2 { --ring: var(--l2); }
+.avatar.l1 { --ring: var(--l1); }
+.avatar.human { --ring: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.avatar.pending { --ring: var(--warn); background: var(--warn-soft); color: var(--warn); }
+.avatar-sm { width: 28px; height: 28px; font-size: 10.5px; }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.status-dot.seated { background: var(--ok); }
+.status-dot.speaking { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.status-dot.pending { background: var(--warn); }
+.status-dot.absent { background: var(--text-4); }
+.status-dot.thinking { background: var(--warn); animation: q-pulse 1.2s ease-in-out infinite; }
+.status-dot.replied { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+@keyframes q-pulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+.q-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.q-row:last-child { border-bottom: 0; }
+.q-row .chip { flex: none; margin-top: 1px; }
+.q-line { font-size: 12px; color: var(--text-3); font-weight: 600; }
+.q-text { font-size: 12.5px; color: var(--text); margin-top: 2px; word-break: break-word; }
+@media (prefers-reduced-motion: reduce) { .status-dot.thinking { animation: none; } }
+
+.hr-box {
+  margin: 0 10px 12px; padding: 12px;
+  border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--surface);
+}
+.hr-title { font-size: 13px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.hr-title svg { width: 16px; height: 16px; color: var(--l2); }
+.hr-stat { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); padding: 2px 0; }
+.hr-stat b { color: var(--text); font-weight: 650; }
+.hr-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+
