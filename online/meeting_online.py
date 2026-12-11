@@ -130,6 +130,14 @@ def pages_links(token, cfg, bridge=None, pages=None):
     return clean, clean
 
 
+def bridge_warning(cfg, bridge=None):
+    """Предупреждение, если адрес моста не задан: чистая ссылка не подключится."""
+    if bridge or cfg.get('bridge_public'):
+        return None
+    return ('адрес моста не задан: передайте --bridge или опубликуйте docs/bridge.json — '
+            'иначе чистая ссылка /m/{токен} не подключится к серверу')
+
+
 def cmd_launch(args, cfg):
     launch = build_launch(args.project, args.meeting_id, args.type, args.profile, not args.existing)
     token = args.token or secrets.token_urlsafe(12)
@@ -138,7 +146,8 @@ def cmd_launch(args, cfg):
     save_config(cfg)
     link, clean = pages_links(res['token'], cfg, args.bridge, args.pages)
     print(json.dumps({'ok': True, 'url': link, 'url_clean': clean, 'token': res['token'],
-                      'bridge': args.bridge or cfg.get('bridge_public'), 'launch': launch},
+                      'bridge': args.bridge or cfg.get('bridge_public'),
+                      'warning': bridge_warning(cfg, args.bridge), 'launch': launch},
                      ensure_ascii=False, indent=2))
     return 0
 
@@ -341,7 +350,9 @@ def cmd_restore(args, cfg):
         cfg.update({'token': res['token']})
         save_config(cfg)
     link, clean = pages_links(res['token'], cfg, args.bridge, args.pages)
-    print(json.dumps({'ok': True, 'url': link, 'url_clean': clean, 'token': res['token'], 'status': res['status']}, ensure_ascii=False, indent=2))
+    print(json.dumps({'ok': True, 'url': link, 'url_clean': clean, 'token': res['token'],
+                      'warning': bridge_warning(cfg, args.bridge), 'status': res['status']},
+                     ensure_ascii=False, indent=2))
     return 0
 
 
