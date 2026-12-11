@@ -3,9 +3,11 @@
 Гейт внутри pytest: файловый стандарт zai-template для .md и .py,
 заголовок и тег снимка в шаблоне хаба, пины экшенов в workflow,
 отсутствие секретов во всех текстовых файлах репозитория.
+Вложения совещаний (meetings/*/files/) — данные, не документация:
+файловый шаблон на них не распространяется, а вот проверка секретов — да.
 
-Version: 1.0.0
-Updated: 2026-12-09
+Version: 1.1.0
+Updated: 2026-12-11
 """
 
 import json
@@ -44,17 +46,48 @@ def repo_text_files():
     return result
 
 
+def is_attachment(rel: str) -> bool:
+    """Определяет вложение совещания: файлы в meetings/*/files/ — данные, не документация.
+
+    Args:
+        rel: относительный путь файла в репозитории.
+
+    Returns:
+        bool: True — файл лежит в каталоге вложений meetings/{slug}/files/.
+    """
+    parts = rel.split("/")
+    return len(parts) > 2 and parts[0] == "meetings" and parts[-2] == "files"
+
+
 def test_markdown_files_follow_template():
-    """Каждый .md репозитория несёт заголовок zai-template с версией, датой и описанием.
+    """Каждый .md репозитория — кроме вложений совещаний — несёт заголовок zai-template.
+
+    Вложения (meetings/*/files/) — произвольные файлы участников, файловый
+    шаблон к ним не применим; правда и транскрипты (truth.md, log.md) остаются
+    под стандартом.
 
     Returns:
         None: Ошибка теста падает ассертом.
     """
     for rel, text in repo_text_files():
-        if path_suffix(rel) == ".md":
+        if path_suffix(rel) == ".md" and not is_attachment(rel):
             assert text.startswith("<!--\nzai-template: v1"), f"{rel}: нет заголовка zai-template"
             for marker in ("version:", "updated:", "description:"):
                 assert marker in text[:1500], f"{rel}: нет поля {marker}"
+
+
+def test_attachment_paths_are_detected():
+    """Вложения совещаний распознаются по пути meetings/{slug}/files/ — и только они.
+
+    Returns:
+        None: Ошибка теста падает ассертом.
+    """
+    assert is_attachment("meetings/аудит-моста/files/F-0002-a104a2-решение.md")
+    assert is_attachment("meetings/x/files/y.md")
+    assert not is_attachment("meetings/аудит-моста/truth.md")
+    assert not is_attachment("meetings/аудит-моста/log.md")
+    assert not is_attachment("online/README.md")
+    assert not is_attachment("meetings/files.md")
 
 
 def test_python_files_have_module_docstring():
