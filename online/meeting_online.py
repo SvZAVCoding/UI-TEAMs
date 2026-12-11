@@ -15,10 +15,14 @@ CLI для команды «Запусти совещание по проект�
 /m/{токен} открывается в панели Preview. Файлы к сообщениям — до 5 МБ,
 попадают в правду и в GitHub (meetings/{проект}/files/).
 
+Аудит 1.6.1: stop_server не убивает чужой процесс при переиспользовании pid
+(проверка /proc/{pid}/cmdline на Linux), повторное использование сервера
+допускается только если ключ агента подходит (GET /api/agent/status).
+
 Коды выхода wait: 0 — совещание закрыто; 10 — есть раунды; 5 — окно закрыли (heartbeat угас);
 4 — окно так и не открыли; 124 — таймаут ожидания.
 
-Version: 1.6.0
+Version: 1.6.1
 Updated: 2026-12-11
 """
 import argparse
@@ -224,14 +228,35 @@ def server_healthy(site, expect_pid=None):
         return False
 
 
+def pid_is_bridge(pid):
+    """Проверяет, что pid принадлежит процессу server.mjs (защита от переиспользования pid).
+
+    Args:
+        pid: номер процесса.
+
+    Returns:
+        bool: True — это процесс моста (или /proc недоступен, поведение как раньше).
+    """
+    try:
+        cmdline = Path(f'/proc/{int(pid)}/cmdline').read_bytes().decode('utf-8', 'replace')
+    except (FileNotFoundError, NotADirectoryError):
+        return True  # /proc нет — не Linux, верим номеру как раньше
+    except (OSError, ValueError):
+        return False
+    return 'server.mjs' in cmdline
+
+
 def stop_server(cfg):
     pid = cfg.get('pid')
     if not pid:
         return
-    try:
-        os.kill(int(pid), signal.SIGTERM)
-    except (OSError, ValueError):
-        pass
+    if pid_is_bridge(pid):
+        try:
+            os.kill(int(pid), signal.SIGTERM)
+        except (OSError, ValueError):
+            pass
+    else:
+        print(json.dumps({'warning': f'pid {pid} больше не процесс моста — не трогаю (pid переиспользован)'}, ensure_ascii=False), flush=True)
     cfg.pop('pid', None)
     save_config(cfg)
     time.sleep(0.5)
@@ -251,8 +276,16 @@ def ensure_server(cfg, restart=False):
     if restart:
         stop_server(cfg)
     if not restart and server_healthy(site):
-        print(json.dumps({'server': 'reuse', 'site': site}, ensure_ascii=False), flush=True)
-        return True
+        try:
+            agent(cfg, '/api/agent/status', timeout=5)
+        except Exception as err:
+            # ключ не подходит: сервер чужой или перезапущен с другим ключом — поднимаем свой
+            print(json.dumps({'warning': 'мост отвечает, но ключ агента не подходит — перезапускаю',
+                              'error': str(err)}, ensure_ascii=False), flush=True)
+            stop_server(cfg)
+        else:
+            print(json.dumps({'server': 'reuse', 'site': site}, ensure_ascii=False), flush=True)
+            return True
     dest = online_dir()
     if not (dest / 'server.mjs').exists():
         fetch_assets(cfg.get('repo', DEFAULT_REPO), cfg.get('branch', DEFAULT_BRANCH), dest)

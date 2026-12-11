@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- zai-template: v1
-version: 1.6.0
+version: 1.6.1
 updated: 2026-12-11
 description: Интерфейс «Совещание» студии (слой 2): единый самодостаточный HTML без сборки и внешних ресурсов. Ход совещания по протоколу meetings/protocol.md — ожидание первого сообщения, повестка, обсуждение, решения, отчёты, закрытие — с параллельными дорожками кадров и доски реализации. Обмен с ИИ-оператором идёт пакетами контракта meeting-packet.schema.json: интерфейс не вызывает модель напрямую. Онлайн-версия (mode online) обменивается теми же пакетами с сервером моста автоматически: раунды уходят POST /api/round, события ИИ приходят опросом GET /api/events, состояние после каждого сохранения становится файлом правды на сервере (POST /api/sync); буфер обмена не нужен. Открытие окна — по ссылке-адресу с токеном (/m/{токен}, с 1.4.1 — обычный URL без хэша; ранее #t=...): конфиг запуска и файл правды приходят с сервера. С версии 1.4.0 совещание, созданное в самом окне (без ссылки-токена), регистрируется на мосту через POST /api/window/create и сразу работает онлайн: раунды и файл правды идут на сервер, ИИ-оператор видит их без ручной пересылки. С версии 1.2.0 очередь двусторонняя: человек и роли пишут сообщения в любой момент, координатор потока (зарегистрированная роль платформы) передаёт их адресатам, статусы параллельной работы видны в зале и панели «Очередь». С версии 1.3.0 — передача файлов: человек прикрепляет файлы к сообщению, роли присылают файлы в репликах. Проверяется командой tools/meeting_ui.py check.
 -->
@@ -229,7 +229,6 @@ a { color: var(--accent); }
 .m-body { min-width: 0; flex: 1; }
 .m-name { font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m-sub { font-size: 12px; color: var(--text-3); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.m-state { flex: none; }
 
 .avatar {
   --ring: var(--l1);
@@ -242,11 +241,9 @@ a { color: var(--accent); }
 }
 .avatar.l2 { --ring: var(--l2); }
 .avatar.l1 { --ring: var(--l1); }
-.avatar.me { --ring: var(--me); background: var(--me-soft); }
 .avatar.human { --ring: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .avatar.pending { --ring: var(--warn); background: var(--warn-soft); color: var(--warn); }
 .avatar-sm { width: 28px; height: 28px; font-size: 10.5px; }
-.avatar-lg { width: 44px; height: 44px; font-size: 14px; }
 
 .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .status-dot.seated { background: var(--ok); }
@@ -634,12 +631,10 @@ a { color: var(--accent); }
 .resume-item .resume-text { flex: 1 1 160px; min-width: 0; }
 .resume-item b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .resume-item small { display: block; color: var(--text-3); font-size: 12px; margin-top: 2px; }
-.resume-empty { font-size: 13px; color: var(--text-3); }
 .scheme { width: 100%; height: auto; margin-top: 8px; }
 .scheme text { font-family: var(--font); fill: var(--text-2); }
 .scheme .s-title { fill: var(--text); font-weight: 700; }
 .scheme .s-box { fill: var(--surface); stroke: var(--line-2); }
-.scheme .s-accent { fill: var(--accent); }
 .scheme .s-arrow { stroke: var(--text-4); fill: none; }
 .scheme .s-head { fill: var(--text-4); }
 .typing svg { width: 16px; height: 16px; color: var(--text-3); flex: none; }
@@ -971,7 +966,6 @@ const AGENDA_TEMPLATES = {
 };
 
 const ICONS = {
-  send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -989,9 +983,7 @@ const ICONS = {
   alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
   queue: '<path d="M4 6h16M4 12h10M4 18h7"/><path d="m17 15 4 3-4 3"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
-  spark: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',
-  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   attach: '<path d="m21.4 11.6-8.9 8.9a6 6 0 0 1-8.5-8.5l9.6-9.6a4 4 0 0 1 5.7 5.7l-9.6 9.6a2 2 0 0 1-2.8-2.8l8.9-8.9"/>',
   play: '<path d="m6 4 14 8-14 8z"/>'
 };
@@ -1260,7 +1252,7 @@ function memberHtml(p, pending) {
   const dot = pending ? 'pending' : (p.status === 'absent' ? 'absent' : rs === 'thinking' ? 'thinking' : rs === 'replied' ? 'replied' : 'seated');
   const ring = pending ? 'pending' : (info.layer === 1 ? 'l1' : 'l2');
   const title = rs === 'thinking' ? ' title="формирует ответ"' : rs === 'replied' ? ' title="ответила в этом раунде"' : '';
-  return '<div class="member' + (info.key === newKey ? ' is-new' : '') + '" data-key="' + info.key + '">' +
+  return '<div class="member' + (info.key === newKey ? ' is-new' : '') + '" data-key="' + esc(info.key) + '">' +
     '<span class="avatar avatar-sm ' + ring + '">' + esc(initials(info.title)) + '</span>' +
     '<div class="m-body"><div class="m-name">' + esc(info.title) + '</div><div class="m-sub">' + esc(info.sub) + '</div></div>' +
     '<span class="m-status"' + title + '><span class="status-dot ' + dot + '"></span></span></div>';
@@ -1497,17 +1489,17 @@ function agendaHtml() {
       : '';
     const st = it.status === 'closed' ? '<span class="chip chip-ok">закрыт</span>' : (it.status === 'deferred' ? '<span class="chip chip-warn">перенесён</span>' : '');
     const restore = it.status === 'deferred' && !missing.length && state.stage !== 'closed'
-      ? '<div class="quorum-warn"><button class="btn btn-sm" type="button" data-act="restore-item" data-n="' + it.n + '">Вернуть в повестку</button></div>'
+      ? '<div class="quorum-warn"><button class="btn btn-sm" type="button" data-act="restore-item" data-n="' + esc(it.n) + '">Вернуть в повестку</button></div>'
       : '';
     if (editing) {
       const picks = state.participants.filter(function (p) { return p.status !== 'pending' && p.status !== 'absent'; }).map(function (p) {
         const on = it.roles.some(function (r) { return keyOf(r) === keyOf(p); });
-        return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="toggle-role" data-n="' + it.n + '" data-key="' + keyOf(p) + '">' + esc(infoOf(p).title) + '</button>';
+        return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="toggle-role" data-n="' + esc(it.n) + '" data-key="' + esc(keyOf(p)) + '">' + esc(infoOf(p).title) + '</button>';
       }).join('');
       return '<div class="agenda-item">' +
-        '<div class="agenda-top"><span class="agenda-n">' + it.n + '</span><input type="text" data-edit="text" data-n="' + it.n + '" value="' + esc(it.text) + '" aria-label="Текст пункта ' + it.n + '"></div>' +
+        '<div class="agenda-top"><span class="agenda-n">' + it.n + '</span><input type="text" data-edit="text" data-n="' + esc(it.n) + '" value="' + esc(it.text) + '" aria-label="Текст пункта ' + it.n + '"></div>' +
         warn + '<div class="agenda-edit"><div class="role-pick">' + picks + '</div>' +
-        '<div><button class="btn btn-sm" type="button" data-act="del-item" data-n="' + it.n + '">Удалить пункт</button></div></div></div>';
+        '<div><button class="btn btn-sm" type="button" data-act="del-item" data-n="' + esc(it.n) + '">Удалить пункт</button></div></div></div>';
     }
     return '<div class="agenda-item ' + it.status + '"><div class="agenda-top"><span class="agenda-n">' + it.n + '</span><div class="agenda-text">' + esc(it.text) + '</div>' + st + '</div>' +
       '<div class="agenda-roles">' + it.roles.map(function (r) {
@@ -1622,7 +1614,8 @@ function renderBridgeBar() {
 function setSpeaking(key) {
   document.querySelectorAll('.member.is-speaking').forEach(function (m) { m.classList.remove('is-speaking'); });
   if (key) {
-    const node = document.querySelector('.member[data-key="' + key + '"]');
+    /* Слаг роли из пакета может содержать кавычки — ищем сравнением dataset, а не селектором. */
+    const node = Array.prototype.find.call(document.querySelectorAll('.member'), function (m) { return m.dataset.key === key; });
     if (node) { node.classList.add('is-speaking'); node.scrollIntoView({ block: 'nearest' }); }
   }
 }
@@ -1901,7 +1894,8 @@ function applyEvent(ev) {
   } else if (type === 'task') {
     const task = {
       id: String(ev.id), title: String(ev.title), owner: normalizeRole(ev.owner), zone: String(ev.zone),
-      acceptance: String(ev.acceptance), status: ev.task_status || 'todo', progress: ev.progress || 0
+      acceptance: String(ev.acceptance), status: ev.task_status || 'todo',
+      progress: typeof ev.progress === 'number' && ev.progress >= 0 ? Math.min(ev.progress, 100) : 0
     };
     const found = state.tasks.find(function (t) { return t.id === task.id; });
     if (found) { Object.assign(found, task); } else { state.tasks.push(task); }

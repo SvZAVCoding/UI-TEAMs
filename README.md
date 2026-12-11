@@ -1,6 +1,6 @@
 <!--
 zai-template: v1
-version: 1.6.0
+version: 1.6.1
 updated: 2026-12-11
 description: README слоя 3 (UI-TEAMs): управляющий интерфейс песочницы платформы Z.AI — хаб «Команда», снимок, контракт ui-team-packet; публичный минимум для бесплатных GitHub Actions; онлайн-мост «Совещание» (окно в панели Preview песочницы, файлы моста и правды берутся из GitHub, передача файлов). Карта репозитория, правила, связь со слоями 1 и 2.
 -->
@@ -34,7 +34,7 @@ description: README слоя 3 (UI-TEAMs): управляющий интерфе
 | [tools/build_hub.py](tools/build_hub.py) | сборщик хаба: вшивает снимок в шаблон |
 | [.ai/contracts/ui-team-packet.schema.json](.ai/contracts/ui-team-packet.schema.json) | контракт пакетов действий v1.0.0 |
 | [ui/team-hub.template.html](ui/team-hub.template.html) | шаблон хаба «Команда» (снимок вшивает build_hub) |
-| [tests/](tests/) | 37 тестов: контракт, снимок, сборка, стандарты репозитория, сквозной тест файлов моста |
+| [tests/](tests/) | 38 тестов: контракт, снимок, сборка, стандарты репозитория, сквозные тесты файлов моста, restore и заголовков |
 | [.github/workflows/ui-teams-gates.yml](.github/workflows/ui-teams-gates.yml) | минимальный гейт CI: pytest с покрытием 100% (один Python 3.12, публичный репозиторий — Actions бесплатны) |
 
 ## Правила
