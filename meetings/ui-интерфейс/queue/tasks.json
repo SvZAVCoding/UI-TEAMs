@@ -115,9 +115,9 @@
       "step_id": null,
       "plan_id": "PL-001",
       "plan_version": 1,
-      "status": "in_progress",
+      "status": "done",
       "text": "Адаптировать промпт «Совещания» (шаблон v1.1.0) для Z.AI studio и применить конвейер к активным совещаниям",
-      "result": "",
+      "result": "Промпт v1.2.0 адаптирован (S1), конвейер применён к M-0010/M-0009 (S2), ворота зелёные (S3)",
       "reroute_count": 0
     },
     {
@@ -130,9 +130,39 @@
       "step_id": "S1",
       "plan_id": "PL-001",
       "plan_version": 1,
-      "status": "assigned",
+      "status": "done",
       "text": "Написать адаптированный промпт «Совещания» v1.2.0: конвейер, файловая структура, роли, цикл",
-      "result": "",
+      "result": "Промпт v1.2.0 написан: z-ai-studio/.ai/prompts/meeting.md, коммит 4ab9488; 13 разделов адаптированы",
+      "reroute_count": 0
+    },
+    {
+      "id": "T-0010-012-S2",
+      "type": "task",
+      "from": "Координатор",
+      "to": "producer",
+      "created_at": "2026-12-11T16:04:00+03:00",
+      "parent_id": "T-0010-012",
+      "step_id": "S2",
+      "plan_id": "PL-001",
+      "plan_version": 1,
+      "status": "done",
+      "text": "Применить конвейер к активным совещаниям: посев структуры §2 в M-0010 и M-0009",
+      "result": "24 файла посеяны (queue, truth, roles, plans), коммиты dff68df + c39f64f; существующее не перезаписано",
+      "reroute_count": 0
+    },
+    {
+      "id": "T-0010-012-S3",
+      "type": "task",
+      "from": "Координатор",
+      "to": "qa-engineer",
+      "created_at": "2026-12-11T16:05:00+03:00",
+      "parent_id": "T-0010-012",
+      "step_id": "S3",
+      "plan_id": "PL-001",
+      "plan_version": 1,
+      "status": "done",
+      "text": "Ворота: тесты репозитория, свежесть сборки, CI",
+      "result": "51 тест зелёный, сборка свежая, CI c39f64f зелёный (красный 774a84b — заголовки zai-template — исправлен)",
       "reroute_count": 0
     }
   ]
