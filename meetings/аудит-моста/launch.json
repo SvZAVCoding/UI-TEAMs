@@ -1,0 +1,55 @@
+{
+  "contract": "meeting-packet",
+  "version": "1.3.0",
+  "kind": "launch",
+  "meeting": {
+    "id": "M-9990",
+    "type": "kickoff"
+  },
+  "project": {
+    "id": null,
+    "name": "Аудит моста",
+    "new": true,
+    "profile": "M",
+    "lifecycle_stage": "intake"
+  },
+  "mode": "online",
+  "participants": [
+    {
+      "slug": "product-owner",
+      "layer": 1
+    },
+    {
+      "slug": "architect",
+      "layer": 1
+    },
+    {
+      "slug": "critic",
+      "layer": 1
+    },
+    {
+      "slug": "idea-generator",
+      "layer": 1
+    },
+    {
+      "slug": "qa-engineer",
+      "layer": 1
+    },
+    {
+      "slug": "ops-hr",
+      "layer": 1
+    },
+    {
+      "slug": "flow-coordinator",
+      "layer": 1
+    },
+    {
+      "slug": "producer",
+      "layer": 2
+    },
+    {
+      "slug": "hr-department",
+      "layer": 2
+    }
+  ]
+}
