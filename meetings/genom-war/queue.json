@@ -1,4 +1,15 @@
 {
-  "queue": [],
-  "taken_at": 1797000950668
+  "queue": [
+    {
+      "id": "Q-1",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "оптимизатор графики.",
+      "added_round": 8,
+      "status": "pending"
+    }
+  ],
+  "taken_at": 1797001043405
 }
