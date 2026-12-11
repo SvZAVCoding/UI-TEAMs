@@ -1,3 +1,11 @@
+<!--
+zai-template: v1
+version: 1.0.0
+updated: 2026-12-11
+description: Файл конвейера совещания (промпт «Совещания» v1.2.0, §2): посев scripts/seed_meeting_structure.py; историю менять только append-only.
+-->
+
+
 # Журнал совещания M-0009 — GENOME WAR (GWAR)
 
 - 2026-12-11 14:48 — совещание открыто: kickoff XL, проект GENOME WAR (GWAR), GDD v0.2 приложен файлом.
