@@ -2,7 +2,7 @@
 /*
  * Мост «Совещание» онлайн — сервер (слой 3, UI-TEAMs).
  * zai-template: v1
- * version: 1.8.0
+ * version: 1.9.0
  * updated: 2026-12-11
  * description: Node-процесс держит НЕСКОЛЬКО совещаний одновременно: каждое — свой слот
  * в карте meetings (токен → совещание), своё окно /m/{токен}, своя очередь раундов,
@@ -24,6 +24,8 @@
  * повторный launch с номером совещания, уже идущим в другом слоте, отклоняется (409) —
  * у двух совещаний не может быть один id; GET /api/events помечает версией страницы
  * (ver) — окно само перезагружается на свежую сборку.
+ * С 1.9.0: версия страницы (PAGE_VER) читается из самого meeting.html, а не дублируется
+ * константой — окно перезагружается ровно на ту сборку, которую отдаёт сервер.
  * Никаких зависимостей: только node:http.
  */
 import http from 'node:http';
@@ -35,12 +37,15 @@ import { dirname, join } from 'node:path';
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
 const AGENT_KEY = process.env.AGENT_KEY || '';
-const PAGE_VER = '1.8.0';
 const HERE = dirname(fileURLToPath(import.meta.url));
 
+let PAGE_VER = '1.9.0';   /* запасное значение; ниже берётся из собранного meeting.html */
 let PAGE = '';
 try {
   PAGE = readFileSync(join(HERE, 'meeting.html'), 'utf8');
+  /* Версия страницы — из самой сборки: сервер не должен расходиться с тем файлом, который отдаёт. */
+  const pageVer = PAGE.match(/const PAGE_VER = '([^']+)'/);
+  if (pageVer) { PAGE_VER = pageVer[1]; }
 } catch (err) {
   PAGE = '<!doctype html><meta charset="utf-8"><title>Мост «Совещание»</title>' +
     '<p style="font:15px/1.5 system-ui;padding:24px">Файл meeting.html не найден рядом с server.mjs.</p>';
