@@ -52,14 +52,14 @@ def test_assemble_is_deterministic_and_complete():
     second = build_ui.assemble(REAL_UI)
     assert first == second
     assert first.startswith("<!DOCTYPE html>\n<!-- zai-template: v1")
-    assert "version: 1.9.0" in first
+    assert "version: 1.9.1" in first
     assert "const REQUIRED = {" in first
     assert "function renderActiveMeeting" in first
     assert 'id="activeBox"' in first
     assert 'id="activeItems"' in first
     assert "скриншот-" in first
     assert "max-height: min(240px, 32vh)" in first
-    assert "PAGE_VER = '1.9.0'" in first
+    assert "PAGE_VER = '1.9.1'" in first
     assert "file-media" in first
     assert first.rstrip().endswith("</html>")
 
@@ -81,6 +81,7 @@ def test_role_rounds_are_in_build():
     assert "state.roleChain" in first
     assert "item.from = roleRef(a.from)" in first
     assert "handoff-line" in first
+    assert "'master-of-plans'" in first
 
 
 def test_assemble_without_page_is_error(tmp_path):
