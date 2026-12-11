@@ -105,12 +105,9 @@
         <label class="check"><input id="lfNew" type="checkbox" checked> Новый проект: в зале роли слоя 1, исполнителей подключает отдел кадров</label>
         <button class="btn btn-primary" type="submit" id="lfStart">Начать совещание</button>
         <button class="btn" type="button" id="lfDemo">Посмотреть демо-сценарий</button>
-        <section class="resume" id="activeBox" hidden aria-label="Активное совещание на мосту">
+        <section class="resume" id="activeBox" hidden aria-label="Активные совещания на мосту">
           <h3>Активное совещание на мосту</h3>
-          <div class="resume-item">
-            <div class="resume-text"><b id="activeName">Совещание</b><small>Идёт прямо сейчас — продолжить в этой вкладке</small></div>
-            <button class="btn btn-primary" type="button" id="activeGo">Продолжить</button>
-          </div>
+          <div id="activeItems"></div>
         </section>
         <section class="resume" id="resumeBox" hidden aria-label="Сохранённые совещания">
           <h3 id="resumeTitle">Сохранённые совещания в этом браузере</h3>

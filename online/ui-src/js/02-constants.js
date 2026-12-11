@@ -1,6 +1,7 @@
 /* ========== 1. Константы и каталог ролей ========== */
 const CONTRACT = 'meeting-packet';
 const VERSION = '1.3.0';
+const PAGE_VER = '1.8.0';     // версия сборки: сервер помечает ею /api/events — окно само перезагрузится на свежую (v1.8.0)
 const REPLY_BUDGET_CHARS = 900;   // около 150 токенов реплики роли по протоколу
 
 const STAGES = [

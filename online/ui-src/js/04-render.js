@@ -188,13 +188,41 @@ function fileHref(ref) {
   return '/api/files/' + encodeURIComponent(ref.id) + '?token=' + encodeURIComponent(netToken());
 }
 
+/* Медиа-вложения в транскрипте (v1.8.0): картинки показываются сразу, видео — плеером.
+ *   Роли прикладывают файлы тем же каналом — человек просматривает их в сообщении. */
+function isImageMime(mime) { return /^image\//.test(String(mime || '')); }
+function isVideoMime(mime) { return /^video\//.test(String(mime || '')); }
+
 function fileChips(files) {
   if (!files || !files.length) { return ''; }
-  return '<div class="file-list">' + files.map(function (f) {
-    const href = fileHref(f);
-    return '<a class="file-chip" href="' + esc(href) + '" download="' + esc(f.name || 'file') + '" target="_blank" rel="noopener">' +
-      icon('download') + '<span class="name">' + esc(f.name || 'file') + '</span><span class="size">' + fmtSize(f.size) + '</span></a>';
-  }).join('') + '</div>';
+  const media = [];
+  const docs = [];
+  files.forEach(function (f) {
+    if (isImageMime(f && f.mime)) { media.push(['img', f]); }
+    else if (isVideoMime(f && f.mime)) { media.push(['video', f]); }
+    else { docs.push(f); }
+  });
+  let html = '';
+  if (media.length) {
+    html += '<div class="file-media">' + media.map(function (pair) {
+      const f = pair[1];
+      const href = fileHref(f);
+      if (!href) { return ''; }
+      if (pair[0] === 'img') {
+        return '<a class="media-shot" href="' + esc(href) + '" target="_blank" rel="noopener" title="Открыть целиком">' +
+               '<img src="' + esc(href) + '" alt="' + esc(f.name || 'иллюстрация') + '" loading="lazy"></a>';
+      }
+      return '<video class="media-shot" src="' + esc(href) + '" controls preload="metadata" playsinline></video>';
+    }).join('') + '</div>';
+  }
+  if (docs.length) {
+    html += '<div class="file-list">' + docs.map(function (f) {
+      const href = fileHref(f);
+      return '<a class="file-chip" href="' + esc(href) + '" download="' + esc(f.name || 'file') + '" target="_blank" rel="noopener">' +
+        icon('download') + '<span class="name">' + esc(f.name || 'file') + '</span><span class="size">' + fmtSize(f.size) + '</span></a>';
+    }).join('') + '</div>';
+  }
+  return html;
 }
 
 function rememberFile(f) {

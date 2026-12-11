@@ -65,6 +65,8 @@ function netPoll() {
   fetch('/api/events?token=' + encodeURIComponent(netToken()) + '&after=' + NET.seenEvent)
     .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
     .then(function (res) {
+      /* Сервер пересобран на новую версию страницы (v1.8.0): перезагружаемся на свежую сборку. */
+      if (res && res.ver && res.ver !== PAGE_VER) { location.reload(); return; }
       /* Сервер перезапустился и потерял очередь событий: перезагружаемся с его файлом правды. */
       if (typeof res.lastSeq === 'number' && res.lastSeq < NET.seenEvent) { location.reload(); return; }
       (res && res.events || []).forEach(function (item) {
@@ -193,23 +195,33 @@ window.addEventListener('hashchange', function () {
   if (m && m[1] !== NET.token) { location.reload(); }
 });
 
-/* Стартовый экран без ссылки-токена: если на мосту идёт живое совещание — предлагаем продолжить его
-   одной кнопкой. Так «открыть в новой вкладке» не теряет совещание: хранения в браузере нет (v1.7.0),
-   а мост знает активную сессию сам. */
+/* Стартовый экран без ссылки-токена: на мосту идут несколько совещаний (v1.8.0) — рисуем
+   карточку на каждое открытое. Так «открыть в новой вкладке» не теряет ни одно совещание:
+   хранения в браузере нет, а мост знает все живые сессии сам. */
 function renderActiveMeeting() {
   if (netToken()) { return; }
   fetch('/api/active').then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
-    if (!res || !res.open || !res.token) { return; }
+    if (!res) { return; }
+    const list = (res.meetings && res.meetings.length)
+      ? res.meetings
+      : (res.open && res.token ? [{ token: res.token, project: res.project, meeting_id: res.meeting_id }] : []);
+    if (!list.length) { return; }
     const box = $('activeBox');
     if (!box) { return; }
     box.hidden = false;
-    $('activeName').textContent = res.project || res.meeting_id || 'Совещание';
-    const btn = $('activeGo');
-    btn.textContent = 'Продолжить «' + (res.project || 'Совещание') + '»';
-    if (btn.dataset.wired !== '1') {
-      btn.dataset.wired = '1';
-      btn.addEventListener('click', function () { location.href = '/m/' + encodeURIComponent(res.token); });
-    }
+    const head = box.querySelector('h3');
+    if (head) { head.textContent = list.length > 1 ? ('Активные совещания на мосту · ' + list.length) : 'Активное совещание на мосту'; }
+    const wrap = $('activeItems');
+    if (!wrap) { return; }
+    wrap.innerHTML = list.map(function (mt) {
+      const name = mt.project || mt.meeting_id || 'Совещание';
+      return '<div class="resume-item"><div class="resume-text"><b>' + esc(name) + '</b>' +
+             '<small>' + esc(mt.meeting_id || '') + (mt.stage ? ' · ' + esc(mt.stage) : '') + ' — продолжить в этой вкладке</small></div>' +
+             '<button class="btn btn-primary" type="button" data-meeting-token="' + esc(mt.token) + '">Продолжить</button></div>';
+    }).join('');
+    Array.prototype.forEach.call(wrap.querySelectorAll('button[data-meeting-token]'), function (btn) {
+      btn.addEventListener('click', function () { location.href = '/m/' + encodeURIComponent(btn.getAttribute('data-meeting-token')); });
+    });
   }).catch(function () { /* мост недоступен — карточку не показываем */ });
 }
 

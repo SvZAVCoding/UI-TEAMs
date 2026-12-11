@@ -22,7 +22,12 @@ CLI для команды «Запусти совещание по проект�
 Коды выхода wait: 0 — совещание закрыто; 10 — есть раунды; 5 — окно закрыли (heartbeat угас);
 4 — окно так и не открыли; 124 — таймаут ожидания.
 
-Version: 1.6.1
+С 1.8.0: мост мультисовещательный — сервер держит несколько совещаний одновременно,
+CLI адресует своё совещание токеном из конфига (token) во все агентские вызовы
+(status/rounds/events/state/files/close); base правды на GitHub — имя каталога,
+переданного в --dir (meetings/{имя-каталога}), а не пересчёт slug из имени проекта.
+
+Version: 1.8.0
 Updated: 2026-12-11
 """
 import argparse
@@ -89,11 +94,32 @@ def api(site, path, payload=None, method=None, agent_key=None, timeout=25):
         return json.loads(resp.read().decode('utf-8'))
 
 
-def agent(cfg, path, payload=None, timeout=25):
+def agent(cfg, path, payload=None, timeout=25, token=None):
+    """Агентский вызов: токен совещания из конфига (или явный token='').
+
+    Args:
+        cfg: конфиг (site, agent_key, token).
+        path: путь агентского API (возможно уже с query).
+        payload: тело POST или None для GET.
+        timeout: таймаут запроса.
+        token: None — взять cfg['token']; '' — не отправлять токен (проверка ключа);
+            строка — адресовать конкретное совещание.
+
+    Returns:
+        dict: разобранный JSON ответа моста.
+    """
+    tok = cfg.get('token') if token is None else token
+    if tok:
+        sep = '&' if '?' in path else '?'
+        path = path + sep + 'token=' + quote(tok)
     return api(cfg['site'], path, payload, agent_key=cfg['agent_key'], timeout=timeout)
 
 
-def agent_bytes(cfg, path, timeout=60):
+def agent_bytes(cfg, path, timeout=60, token=None):
+    tok = cfg.get('token') if token is None else token
+    if tok:
+        sep = '&' if '?' in path else '?'
+        path = path + sep + 'token=' + quote(tok)
     req = urllib.request.Request(cfg['site'].rstrip('/') + path, headers={'x-agent-key': cfg['agent_key']})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
@@ -277,7 +303,7 @@ def ensure_server(cfg, restart=False):
         stop_server(cfg)
     if not restart and server_healthy(site):
         try:
-            agent(cfg, '/api/agent/status', timeout=5)
+            agent(cfg, '/api/agent/status', timeout=5, token='')
         except Exception as err:
             # ключ не подходит: сервер чужой или перезапущен с другим ключом — поднимаем свой
             print(json.dumps({'warning': 'мост отвечает, но ключ агента не подходит — перезапускаю',
@@ -451,7 +477,10 @@ def cmd_rounds(args, cfg):
 def cmd_say(args, cfg):
     text = Path(args.file).read_text(encoding='utf-8') if args.file else sys.stdin.read()
     packet = json.loads(text)
-    res = agent(cfg, '/api/agent/events', {'packet': packet})
+    payload = {'packet': packet}
+    if cfg.get('token'):
+        payload['token'] = cfg['token']
+    res = agent(cfg, '/api/agent/events', payload)
     print(json.dumps(res, ensure_ascii=False, indent=2))
     return 0
 
@@ -543,19 +572,19 @@ def gh_put_file(repo, branch, path, data, message):
 
 
 def push_truth(cfg, project, out):
-    """Пушит файлы правды и файлы совещания в meetings/{slug}/ на GitHub.
+    """Пушит файлы правды и файлы совещания в meetings/{имя-каталога}/ на GitHub.
 
     Args:
         cfg: конфиг с repo/branch.
-        project: имя проекта (для slug).
-        out: каталог с файлами правды.
+        project: имя проекта (для сообщений коммитов).
+        out: каталог с файлами правды — его имя и есть адрес совещания в meetings/.
 
     Returns:
         dict: репозиторий, ветка, путь, список файлов.
     """
     repo = cfg.get('repo', DEFAULT_REPO)
     branch = cfg.get('branch', DEFAULT_BRANCH)
-    base = 'meetings/' + slug(project)
+    base = 'meetings/' + Path(out).name
     names = ['launch.json', 'state.json', 'queue.json', 'truth.md', 'log.md', 'files.json']
     files = []
     for name in names:

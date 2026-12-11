@@ -331,14 +331,78 @@
   "qid": 11,
   "files": [
     {
-      "id": "F-0001-39877b",
-      "name": "GDD_GENOME_WAR_v0.2.pdf",
-      "mime": "application/pdf",
-      "size": 748360,
-      "from": "human",
-      "created_at": 1796992999401
+      "id": "Q-5",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "id у совещаний у всех один M-0000",
+      "added_round": 4,
+      "status": "routed"
+    },
+    {
+      "id": "Q-6",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Окно чата невидно из-за списка очереди.",
+      "added_round": 4,
+      "status": "routed"
+    },
+    {
+      "id": "Q-7",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Добавь скроллинг всего окна если оно не помещается.",
+      "added_round": 4,
+      "status": "routed"
+    },
+    {
+      "id": "Q-8",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "в браузере не должно чего-то хранится все должно хранится в файлах",
+      "added_round": 4,
+      "status": "routed"
+    },
+    {
+      "id": "Q-9",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Пропало совещание по игре.",
+      "added_round": 6,
+      "status": "routed"
+    },
+    {
+      "id": "Q-10",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Левый и правый бар не на месте.",
+      "added_round": 6,
+      "status": "routed"
+    },
+    {
+      "id": "Q-11",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "здесь появились сообщения из другого собрания.",
+      "added_round": 6,
+      "status": "routed"
     }
   ],
+  "qid": 11,
+  "files": [],
   "roleStatus": {
     "2:producer": "replied",
     "1:flow-coordinator": "replied",
@@ -347,23 +411,6 @@
     "2:architect": "replied"
   },
   "log": [
-    {
-      "kind": "human",
-      "text": "Мои черновики и наработки обсудите и реализуйте демо.",
-      "to": "all",
-      "files": [
-        {
-          "id": "F-0001-39877b",
-          "name": "GDD_GENOME_WAR_v0.2.pdf",
-          "mime": "application/pdf",
-          "size": 748360,
-          "from": "human",
-          "created_at": 1796992999401
-        }
-      ],
-      "ts": 1796993052065,
-      "round": 1
-    },
     {
       "kind": "system",
       "text": "Тестовое сообщение принято: канал «человек → мост → зал» работает. Продюсер открывает кикофф «UI-интерфейс».",
@@ -998,13 +1045,6 @@
     }
   ],
   "transcript": [
-    {
-      "actor": "human",
-      "text": "Мои черновики и наработки обсудите и реализуйте демо.",
-      "files": [
-        "GDD_GENOME_WAR_v0.2.pdf"
-      ]
-    },
     {
       "actor": "2:producer",
       "text": "Кикофф открыт. Ваше «Тест» трактую как проверку зала — зал отвечает, значит канал живой.",

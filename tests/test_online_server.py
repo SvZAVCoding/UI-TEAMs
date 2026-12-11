@@ -10,8 +10,12 @@
 С 1.7.0: GET /api/active отдаёт стартовому экрану проект и токен активного
 совещания, а POST /api/window/create переиспользует валидный токен прошлой
 сессии — ссылка /m/{токен} живёт и после перезагрузки.
+С 1.8.0: мост мультисовещательный — сервер держит несколько совещаний сразу,
+файлы и раунды изолированы по токену, /api/active показывает все открытые,
+повторный запуск идущего номера (meeting.id) отклоняется 409, восстановление
+одного слота не закрывает другие.
 
-Version: 1.2.0
+Version: 1.3.0
 Updated: 2026-12-11
 """
 
@@ -189,7 +193,7 @@ def test_restore_seq_nosniff_and_auth():
 
 
 def test_active_endpoint_and_token_reuse():
-    """1.7.0: стартовый экран видит активное совещание, window/create переиспользует токен.
+    """1.7.0/1.8.0: стартовый экран видит все открытые совещания, токен переиспользуется.
 
     Returns:
         None: Ошибка теста падает ассертом.
@@ -208,6 +212,7 @@ def test_active_endpoint_and_token_reuse():
         status, body = request(base, "/api/active")
         active = json.loads(body)
         assert status == 200 and active["open"] is False and active["token"] == ""
+        assert active["meetings"] == []
 
         launch = {
             "contract": "meeting-packet", "version": "1.3.0", "kind": "launch",
@@ -226,19 +231,147 @@ def test_active_endpoint_and_token_reuse():
         assert active["open"] is True
         assert active["token"] == "resume-tok-77"
         assert active["project"] == "Токен сессии" and active["meeting_id"] == "M-9003"
+        assert [mt["token"] for mt in active["meetings"]] == ["resume-tok-77"]
 
-        # токен-мусор не переиспользуется: мост выдаёт свой
+        # окно той же вкладки перерегистрировало совещание с мусорным токеном —
+        # мост продолжает то же совещание тем же токеном (дублей с одним id нет)
         status, body = request(base, "/api/window/create", {"launch": launch, "token": "ко"})
         assert status == 200, body
-        fresh_token = json.loads(body)["token"]
-        assert fresh_token != "ко" and len(fresh_token) >= 6
+        assert json.loads(body)["token"] == "resume-tok-77"
 
-        # закрытое совещание больше не «активное»
+        # новое совещание — отдельный слот: токен-мусор не переиспользуется
+        launch2 = dict(launch)
+        launch2["meeting"] = {"id": "M-9004", "type": "kickoff"}
+        launch2["project"] = {"id": None, "name": "Второй проект", "new": True, "profile": "S", "lifecycle_stage": "intake"}
+        status, body = request(base, "/api/window/create", {"launch": launch2, "token": "ко"})
+        assert status == 200, body
+        fresh_token = json.loads(body)["token"]
+        assert fresh_token != "ко" and fresh_token != "resume-tok-77" and len(fresh_token) >= 6
+
+        # мультисовещательный мост: обе сессии открыты, стартовый экран показывает обе
+        status, body = request(base, "/api/active")
+        active = json.loads(body)
+        assert active["open"] is True
+        assert {mt["token"] for mt in active["meetings"]} == {"resume-tok-77", fresh_token}
+
+        # закрытие одного не закрывает другое
         status, body = request(base, "/api/close", {"token": fresh_token})
         assert status == 200
         status, body = request(base, "/api/active")
         active = json.loads(body)
+        assert active["open"] is True and active["token"] == "resume-tok-77"
+        assert [mt["token"] for mt in active["meetings"]] == ["resume-tok-77"]
+
+        # когда закрыты все — активного нет
+        status, body = request(base, "/api/close", {"token": "resume-tok-77"})
+        assert status == 200
+        status, body = request(base, "/api/active")
+        active = json.loads(body)
         assert active["open"] is False and active["token"] == ""
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+
+
+def test_meetings_isolation_multi_slot():
+    """1.8.0: несколько совещаний изолированы — файлы, раунды, события; восстановление одного не трогает другой.
+
+    Returns:
+        None: Ошибка теста падает ассертом.
+    """
+    port = free_port()
+    base = f"http://127.0.0.1:{port}"
+    key = "test-agent-key"
+    proc = subprocess.Popen(
+        ["node", "server.mjs"], cwd=str(ONLINE),
+        env={"PORT": str(port), "AGENT_KEY": key, "PATH": os.environ["PATH"]},
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        wait_health(base, proc)
+
+        def build(mid, name):
+            return {
+                "contract": "meeting-packet", "version": "1.3.0", "kind": "launch",
+                "meeting": {"id": mid, "type": "kickoff"},
+                "project": {"id": None, "name": name, "new": True, "profile": "S", "lifecycle_stage": "intake"},
+                "mode": "online", "participants": [{"slug": "producer", "layer": 2}],
+            }
+
+        # два совещания на одном мосту: окно UI и совещание по игре
+        status, body = request(base, "/api/agent/launch",
+                               {"launch": build("M-9010", "UI-слот"), "token": "uislot111"}, key)
+        assert status == 200, body
+        status, body = request(base, "/api/agent/launch",
+                               {"launch": build("M-9009", "Игровой слот"), "token": "gameslot99"}, key)
+        assert status == 200, body
+
+        # сводка оператора видит оба
+        status, body = request(base, "/api/agent/meetings", None, key)
+        summaries = json.loads(body)["meetings"]
+        assert {mt["meeting_id"] for mt in summaries} == {"M-9010", "M-9009"}
+
+        # один id не может идти в двух слотах сразу
+        status, body = request(base, "/api/agent/launch",
+                               {"launch": build("M-9010", "Дубль"), "token": "third-slot-1"}, key)
+        assert status == 409, body
+
+        # файл совещания UI не виден из слота игры — файлы изолированы
+        data = base64.b64encode("только-UI".encode("utf-8")).decode("ascii")
+        status, body = request(base, "/api/files",
+                               {"token": "uislot111", "name": "заметка.txt", "mime": "text/plain", "data": data})
+        assert status == 200, body
+        file_id = json.loads(body)["file"]["id"]
+        status, _ = request(base, f"/api/files/{file_id}?token=gameslot99")
+        assert status == 404
+        status, body = request(base, f"/api/files/{file_id}?token=uislot111")
+        assert status == 200 and body == "только-UI".encode("utf-8")
+
+        # раунд уходит только в свой слот
+        packet = {"contract": "meeting-packet", "version": "1.3.0", "kind": "request",
+                  "meeting": {"id": "M-9010", "type": "kickoff"}, "round": 1}
+        status, body = request(base, "/api/round", {"token": "uislot111", "packet": packet})
+        assert status == 200, body
+        status, body = request(base, "/api/agent/rounds?token=uislot111", None, key)
+        assert len(json.loads(body)["rounds"]) == 1
+        status, body = request(base, "/api/agent/rounds?token=gameslot99", None, key)
+        assert len(json.loads(body)["rounds"]) == 0
+
+        # чужой токен агента — ошибка, а не молчаливое попадание в чужой слот
+        status, _ = request(base, "/api/agent/rounds?token=no-such-tok", None, key)
+        assert status == 404
+
+        # события ИИ приходают только в адресованный слот
+        reply = {"contract": "meeting-packet", "version": "1.3.0", "kind": "response",
+                 "meeting": {"id": "M-9009", "type": "kickoff"}, "round": 1,
+                 "events": [{"type": "role_reply", "role": {"slug": "producer", "layer": 2}, "text": "слот игры"}]}
+        status, body = request(base, "/api/agent/events", {"packet": reply, "token": "gameslot99"}, key)
+        assert status == 200, body
+        status, body = request(base, "/api/events?token=gameslot99&after=0")
+        assert len(json.loads(body)["events"]) == 1
+        status, body = request(base, "/api/events?token=uislot111&after=0")
+        assert len(json.loads(body)["events"]) == 0
+
+        # восстановление слота игры не трогает слот UI: раунд UI жив
+        launch = build("M-9009", "Игровой слот")
+        status, body = request(base, "/api/agent/restore",
+                               {"launch": launch, "token": "gameslot99", "state": None}, key)
+        assert status == 200, body
+        status, body = request(base, "/api/agent/rounds?token=uislot111", None, key)
+        assert len(json.loads(body)["rounds"]) == 1, "восстановление игры стёрло раунд UI"
+
+        # без токена агентский вызов адресует самое свежее совещание (совместимость с CLI 1.7.x)
+        status, body = request(base, "/api/agent/status", None, key)
+        assert status == 200 and json.loads(body)["token"] == "gameslot99"
+
+        # сброс по токену чистит только один слот
+        status, body = request(base, "/api/agent/reset", {"token": "gameslot99"}, key)
+        assert status == 200
+        status, body = request(base, "/api/agent/meetings", None, key)
+        assert [mt["meeting_id"] for mt in json.loads(body)["meetings"]] == ["M-9010"]
     finally:
         proc.terminate()
         try:
