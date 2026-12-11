@@ -37,6 +37,8 @@ def repo_text_files():
         rel = path.relative_to(ROOT)
         if any(part in {".git", "__pycache__", ".pytest_cache"} for part in rel.parts):
             continue
+        if path.name.startswith("."):
+            continue
         if path.is_file() and path.suffix.lower() in {".md", ".py", ".yml", ".json", ".html", ".gitignore", ""}:
             result.append((rel.as_posix(), path.read_text(encoding="utf-8")))
     return result

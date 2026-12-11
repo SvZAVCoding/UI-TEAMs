@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!-- zai-template: v1
-version: 1.4.1
-updated: 2026-12-10
-description: Интерфейс «Совещание» студии (слой 2): единый самодостаточный HTML без сборки и внешних ресурсов. Ход совещания по протоколу meetings/protocol.md — ожидание первого сообщения, повестка, обсуждение, решения, отчёты, закрытие — с параллельными дорожками кадров и доски реализации. Обмен с ИИ-оператором идёт пакетами контракта meeting-packet.schema.json: интерфейс не вызывает модель напрямую. Онлайн-версия (mode online) обменивается теми же пакетами с сервером моста автоматически: раунды уходят POST /api/round, события ИИ приходят опросом GET /api/events, состояние после каждого сохранения становится файлом правды на сервере (POST /api/sync); буфер обмена не нужен. Открытие окна — по ссылке-адресу с токеном (/m/{токен}, с 1.4.1 — обычный URL без хэша; ранее #t=...): конфиг запуска и файл правды приходят с сервера. С версии 1.4.0 совещание, созданное в самом окне (без ссылки-токена), регистрируется на мосту через POST /api/window/create и сразу работает онлайн: раунды и файл правды идут на сервер, ИИ-оператор видит их без ручной пересылки. С версии 1.2.0 очередь двусторонняя: человек и роли пишут сообщения в любой момент, координатор потока (зарегистрированная роль платформы) передаёт их адресатам, статусы параллельной работы видны в зале и панели «Очередь». Проверяется командой tools/meeting_ui.py check.
+version: 1.6.0
+updated: 2026-12-11
+description: Интерфейс «Совещание» студии (слой 2): единый самодостаточный HTML без сборки и внешних ресурсов. Ход совещания по протоколу meetings/protocol.md — ожидание первого сообщения, повестка, обсуждение, решения, отчёты, закрытие — с параллельными дорожками кадров и доски реализации. Обмен с ИИ-оператором идёт пакетами контракта meeting-packet.schema.json: интерфейс не вызывает модель напрямую. Онлайн-версия (mode online) обменивается теми же пакетами с сервером моста автоматически: раунды уходят POST /api/round, события ИИ приходят опросом GET /api/events, состояние после каждого сохранения становится файлом правды на сервере (POST /api/sync); буфер обмена не нужен. Открытие окна — по ссылке-адресу с токеном (/m/{токен}, с 1.4.1 — обычный URL без хэша; ранее #t=...): конфиг запуска и файл правды приходят с сервера. С версии 1.4.0 совещание, созданное в самом окне (без ссылки-токена), регистрируется на мосту через POST /api/window/create и сразу работает онлайн: раунды и файл правды идут на сервер, ИИ-оператор видит их без ручной пересылки. С версии 1.2.0 очередь двусторонняя: человек и роли пишут сообщения в любой момент, координатор потока (зарегистрированная роль платформы) передаёт их адресатам, статусы параллельной работы видны в зале и панели «Очередь». С версии 1.3.0 — передача файлов: человек прикрепляет файлы к сообщению, роли присылают файлы в репликах. Проверяется командой tools/meeting_ui.py check.
 -->
 <html lang="ru">
 <head>
@@ -437,14 +437,14 @@ a { color: var(--accent); }
   border-radius: 999px; padding: 4px 11px; font-size: 13px; font-weight: 600; color: var(--text-2);
 }
 .quick-chip:hover { border-color: var(--accent); color: var(--accent); }
-.composer-row { display: flex; align-items: flex-end; gap: 8px; }
+.composer-row { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
 .composer select {
   flex: none; max-width: 190px; height: 40px;
   border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface-2);
   padding: 0 8px; font-size: 13.5px;
 }
 .composer textarea {
-  flex: 1; min-width: 0; resize: none; height: 40px; max-height: 132px;
+  flex: 1 1 160px; min-width: 0; resize: none; height: 40px; max-height: 132px;
   border: 1px solid var(--line-2); border-radius: 12px;
   padding: 9px 13px; background: var(--surface-2); line-height: 22px;
   font-size: 15px;
@@ -452,6 +452,28 @@ a { color: var(--accent); }
 .composer textarea:focus, .composer select:focus { outline: 2px solid var(--accent-line); border-color: var(--accent); }
 .composer .btn-primary { height: 40px; flex: none; }
 .composer-note { font-size: 12px; color: var(--text-3); margin-top: 6px; }
+.attach-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.attach-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 240px;
+  border: 1px solid var(--line-2); background: var(--surface-2); border-radius: 999px;
+  padding: 4px 8px; font-size: 12.5px; color: var(--text-2);
+}
+.attach-chip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attach-chip button { border: 0; background: none; color: var(--text-3); cursor: pointer; padding: 0 2px; line-height: 1; }
+.attach-chip button:hover { color: var(--bad); }
+.file-chip {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;
+  border: 1px solid var(--line-2); background: var(--surface-2); border-radius: 8px;
+  padding: 5px 9px; font-size: 12.5px; color: var(--accent); text-decoration: none;
+  max-width: 100%;
+}
+.file-chip:hover { border-color: var(--accent); }
+.file-chip .size { color: var(--text-3); white-space: nowrap; }
+.file-chip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-chip svg { width: 14px; height: 14px; flex: none; }
+.file-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.attach-chip svg { width: 12px; height: 12px; flex: none; }
+.composer #attach { width: 40px; padding: 0; flex: none; }
 
 /* ---------- Правая панель ---------- */
 .panel {
@@ -742,11 +764,14 @@ a { color: var(--accent); }
     <div class="transcript" id="transcript" role="log" aria-live="polite" aria-label="Ход совещания"></div>
     <div class="bridge-bar" id="bridgeBar" hidden></div>
     <div class="composer">
+      <div class="attach-bar" id="attachBar" hidden></div>
       <div class="queue-box" id="queueBox" hidden></div>
       <div class="quick" id="quick"></div>
       <div class="composer-row">
         <select id="to" aria-label="Кому адресовано сообщение"></select>
         <textarea id="msg" rows="1" placeholder="Напишите залу…" aria-label="Сообщение залу"></textarea>
+        <button class="btn" id="attach" type="button" aria-label="Прикрепить файл" title="Прикрепить файл (до 5 МБ)"><span id="attachIcon"></span></button>
+        <input id="fileInput" type="file" multiple hidden>
         <button class="btn" id="enqueue" type="button" aria-label="Поставить в очередь, не отправляя раунд" title="В очередь — без отправки раунда: можно накопить несколько сообщений"><span>＋</span></button>
         <button class="btn btn-primary" id="send" type="button" aria-label="Отправить"><span>Отправить</span></button>
       </div>
@@ -767,7 +792,7 @@ a { color: var(--accent); }
   <div class="launch">
     <div class="launch-card">
       <div class="launch-hero">
-        <span class="chip chip-accent" id="launchVer">Контракт meeting-packet 1.1.0</span>
+        <span class="chip chip-accent" id="launchVer">Контракт meeting-packet 1.3.0</span>
         <h1>Совещание <span>человека и ролей</span> студии</h1>
         <p>Один зал для слоёв платформы и студии: обсуждение, решения, кадры и параллельная реализация проекта — по протоколу совещаний. Писать можно в любой момент: пока роли отвечают, ваши сообщения копятся в очереди.</p>
         <div class="launch-steps">
@@ -832,7 +857,7 @@ window.addEventListener('error', function (e) { showFatal('Ошибка инте
 
 /* ========== 1. Константы и каталог ролей ========== */
 const CONTRACT = 'meeting-packet';
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const REPLY_BUDGET_CHARS = 900;   // около 150 токенов реплики роли по протоколу
 const STORE_PREFIX = 'zai-meeting:';
 const THEME_KEY = 'zai-meeting-theme';
@@ -966,6 +991,7 @@ const ICONS = {
   spark: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  attach: '<path d="m21.4 11.6-8.9 8.9a6 6 0 0 1-8.5-8.5l9.6-9.6a4 4 0 0 1 5.7 5.7l-9.6 9.6a2 2 0 0 1-2.8-2.8l8.9-8.9"/>',
   play: '<path d="m6 4 14 8-14 8z"/>'
 };
 
@@ -976,6 +1002,7 @@ function icon(name) {
 /* ========== 2. Состояние и утилиты ========== */
 let state = null;        // состояние совещания
 let playing = false;     // идёт проигрывание событий ответного пакета
+let pendingFiles = [];   // файлы, прикреплённые к ещё не отправленному сообщению
 let activeTab = 'agenda';
 let restored = false;
 
@@ -1064,6 +1091,7 @@ function newState(cfg) {
     hr: [],
     queue: [],
     qid: 0,
+    files: [],
     roleStatus: {},
     log: [],
     transcript: [],
@@ -1315,6 +1343,8 @@ function renderComposer() {
   $('msg').disabled = closed;
   $('send').disabled = closed;
   $('enqueue').disabled = closed;
+  $('attach').disabled = closed;
+  renderAttachBar();
   document.querySelector('.composer .btn-primary span').textContent = closed ? 'Закрыто' : 'Отправить';
 
   const quick = [];
@@ -1337,6 +1367,71 @@ function renderComposer() {
         : (state.mode === 'online'
           ? 'Онлайн-мост: сообщение уходит ролям ИИ сразу — ответ появится в этом окне сам. Enter — отправить, Shift+Enter — новая строка, «＋» — в очередь без раунда.'
           : 'Enter — отправить, Shift+Enter — новая строка, «＋» — в очередь без раунда. Пакет передаётся в чат ИИ через буфер обмена.')));
+}
+
+function fmtSize(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) { return n + ' Б'; }
+  if (n < 1024 * 1024) { return (n / 1024).toFixed(1).replace('.', ',') + ' КБ'; }
+  return (n / 1024 / 1024).toFixed(1).replace('.', ',') + ' МБ';
+}
+
+function fileHref(ref) {
+  if (!ref || !ref.id) {
+    return ref && ref.data ? 'data:' + (ref.mime || 'application/octet-stream') + ';base64,' + ref.data : '';
+  }
+  return '/api/files/' + encodeURIComponent(ref.id) + '?token=' + encodeURIComponent(netToken());
+}
+
+function fileChips(files) {
+  if (!files || !files.length) { return ''; }
+  return '<div class="file-list">' + files.map(function (f) {
+    const href = fileHref(f);
+    return '<a class="file-chip" href="' + esc(href) + '" download="' + esc(f.name || 'file') + '" target="_blank" rel="noopener">' +
+      icon('download') + '<span class="name">' + esc(f.name || 'file') + '</span><span class="size">' + fmtSize(f.size) + '</span></a>';
+  }).join('') + '</div>';
+}
+
+function rememberFile(f) {
+  if (!f || !f.id || !state) { return f; }
+  if (!state.files.some(function (x) { return x.id === f.id; })) { state.files.push(f); }
+  return f;
+}
+
+function renderAttachBar() {
+  const bar = $('attachBar');
+  if (!bar) { return; }
+  if (!pendingFiles.length) { bar.hidden = true; bar.innerHTML = ''; return; }
+  bar.hidden = false;
+  bar.innerHTML = pendingFiles.map(function (f) {
+    return '<span class="attach-chip">' + icon('attach') + '<span class="name">' + esc(f.name || 'file') + '</span><span class="size">' + fmtSize(f.size) + '</span>' +
+      '<button type="button" data-file-remove="' + esc(f.id) + '" aria-label="Убрать файл">×</button></span>';
+  }).join('');
+}
+
+function uploadFiles(list) {
+  if (!state || state.stage === 'closed') { toast('Совещание закрыто — файлы не принимаются.', 'err'); return; }
+  if (!NET.on || !netToken()) { toast('Файлы передаются только в онлайн-совещании: откройте окно по ссылке-токену.', 'err'); return; }
+  Array.prototype.forEach.call(list || [], function (file) {
+    if (file.size > 5 * 1024 * 1024) { toast('Файл «' + file.name + '» больше 5 МБ — не прикреплён.', 'err'); return; }
+    const reader = new FileReader();
+    reader.onload = function () {
+      const data = String(reader.result || '').split(',')[1] || '';
+      fetch('/api/files', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: netToken(), name: file.name, mime: file.type || 'application/octet-stream', data: data })
+      }).then(function (r) { return r.json().then(function (info) { if (!r.ok) { throw new Error(info && info.error ? info.error : 'HTTP ' + r.status); } return info; }); })
+        .then(function (res) {
+          const ref = rememberFile(res.file);
+          pendingFiles.push(ref);
+          save();
+          renderAttachBar();
+          toast('Файл «' + (ref.name || 'file') + '» прикреплён к сообщению.', 'ok');
+        })
+        .catch(function (err) { toast('Файл не прикреплён: ' + (err && err.message ? err.message : 'ошибка'), 'err'); });
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function tabButton(id, label, count, dot) {
@@ -1564,7 +1659,7 @@ function replyBody(item) {
   if (length.length > REPLY_BUDGET_CHARS) {
     html += '<div class="msg-time" style="margin-top:4px;color:var(--warn)">Превышен бюджет реплики (≤150 токенов)</div>';
   }
-  return html;
+  return html + fileChips(item.files);
 }
 
 function logNode(item) {
@@ -1578,7 +1673,7 @@ function logNode(item) {
   if (item.kind === 'human') {
     const to = item.to && item.to !== 'all' ? ' → ' + esc(infoOf(roleRef(item.to)).title) : '';
     const q = item.queued ? ' <span class="chip chip-warn">из очереди</span>' : '';
-    return el('<div class="ev ev-human"><div style="min-width:0"><div class="human-meta">Вы' + to + ' · ' + ts + q + '</div><div class="human-bubble">' + esc(item.text) + '</div></div></div>');
+    return el('<div class="ev ev-human"><div style="min-width:0"><div class="human-meta">Вы' + to + ' · ' + ts + q + '</div><div class="human-bubble">' + esc(item.text) + '</div>' + fileChips(item.files) + '</div></div>');
   }
   if (item.kind === 'human_action') {
     return el('<div class="ev ev-system"><span>' + esc(item.text) + '</span></div>');
@@ -1586,7 +1681,7 @@ function logNode(item) {
   if (item.kind === 'role_reply') { return el(wrapMsg(item, item.role, replyBody(item))); }
   if (item.kind === 'report') {
     const row = function (label, value) { return '<div class="b-label">' + label + '</div><div>' + esc(value || '—') + '</div>'; };
-    return el(wrapMsg(item, item.role, '<div class="blocks">' + row('Сделано', item.done) + row('Далее', item.next) + row('Блокеры', item.blockers) + '</div>'));
+    return el(wrapMsg(item, item.role, '<div class="blocks">' + row('Сделано', item.done) + row('Далее', item.next) + row('Блокеры', item.blockers) + '</div>' + fileChips(item.files)));
   }
   if (item.kind === 'agenda') {
     return el('<div class="ev ev-system"><span>' + esc(item.text) + '</span></div>');
@@ -1647,7 +1742,7 @@ function logNode(item) {
       item.positions.map(function (pos) {
         return '<div class="position"><b>' + esc(infoOf(pos.role).title) + ':</b> <span>факт — ' + esc(pos.fact) + '; предложение — ' + esc(pos.proposal) + '</span></div>';
       }).join('') +
-      '<div class="card-foot"><span class="chip chip-warn">' + esc(res[item.resolution] || item.resolution) + '</span></div></div>');
+      '<div class="card-foot"><span class="chip chip-warn">' + esc(res[item.resolution] || item.resolution) + '</span></div>' + fileChips(item.files) + '</div>');
   }
   return el('<div class="ev ev-system"><span>Неизвестное событие</span></div>');
 }
@@ -1758,20 +1853,21 @@ function applyEvent(ev) {
     pushLog({ kind: 'note', text: 'Событие «' + type + '» пропущено: нет полей ' + missing.join(', ') });
     return;
   }
+  const evFiles = Array.isArray(ev.files) ? ev.files.map(rememberFile).filter(Boolean) : [];
   if (type === 'system') {
-    pushLog({ kind: 'system', text: String(ev.text) });
+    pushLog({ kind: 'system', text: String(ev.text), files: evFiles });
   } else if (type === 'project') {
     applyProject(ev.project);
   } else if (type === 'role_reply') {
     const role = normalizeRole(ev.role);
     const b = ev.blocks || {};
     const text = String(ev.text || '');
-    pushLog({ kind: 'role_reply', role: role, text: text, blocks: b.status || b.fact || b.task || b.request ? b : null, status_light: ev.status_light || null });
-    state.transcript.push({ actor: keyOf(role), text: text || [b.status, b.fact, b.task, b.request].filter(Boolean).join(' · ') });
+    pushLog({ kind: 'role_reply', role: role, text: text, blocks: b.status || b.fact || b.task || b.request ? b : null, status_light: ev.status_light || null, files: evFiles });
+    state.transcript.push({ actor: keyOf(role), text: text || [b.status, b.fact, b.task, b.request].filter(Boolean).join(' · '), files: evFiles.map(function (f) { return f.name; }) });
   } else if (type === 'report') {
     const role = normalizeRole(ev.role);
-    pushLog({ kind: 'report', role: role, done: String(ev.done), next: String(ev.next), blockers: String(ev.blockers) });
-    state.transcript.push({ actor: keyOf(role), text: 'отчёт: сделано: ' + ev.done + '; далее: ' + ev.next + '; блокеры: ' + ev.blockers });
+    pushLog({ kind: 'report', role: role, done: String(ev.done), next: String(ev.next), blockers: String(ev.blockers), files: evFiles });
+    state.transcript.push({ actor: keyOf(role), text: 'отчёт: сделано: ' + ev.done + '; далее: ' + ev.next + '; блокеры: ' + ev.blockers, files: evFiles.map(function (f) { return f.name; }) });
   } else if (type === 'agenda_proposal') {
     state.agenda = {
       status: 'proposed',
@@ -1845,6 +1941,7 @@ function applyEvent(ev) {
   } else if (type === 'dispute') {
     pushLog({
       kind: 'dispute', question: String(ev.question), resolution: ev.resolution,
+      files: evFiles,
       positions: (ev.positions || []).map(function (pos) {
         return { role: normalizeRole(pos.role), fact: String(pos.fact || ''), proposal: String(pos.proposal || '') };
       })
@@ -2010,11 +2107,13 @@ function agendaPacket() {
 
 function buildRequest(action, queue) {
   const clean = function (r) { return { slug: r.slug, layer: r.layer }; };
+  const fileShort = function (f) { return f ? { id: f.id, name: f.name, mime: f.mime, size: f.size } : null; };
   const shape = function (a) {
     const item = { type: a.type };
     if (a.type === 'message') {
       item.text = a.text;
       if (a.to && a.to !== 'all') { item.to = roleRef(a.to); }
+      if (a.files && a.files.length) { item.files = a.files.map(fileShort).filter(Boolean); }
     }
     if (a.type === 'approve_agenda') { item.agenda = a.agenda; }
     if (a.type === 'approve_hr' || a.type === 'decline_hr' || a.type === 'approve_decision' || a.type === 'veto_decision') { item.ref = a.ref; }
@@ -2049,8 +2148,10 @@ function buildRequest(action, queue) {
       const item = { id: m.id, from: m.from, text: m.text, status: m.status || 'pending' };
       if (m.to) { item.to = m.to; }
       if (m.added_round) { item.added_round = m.added_round; }
+      if (m.files && m.files.length) { item.files = m.files.map(fileShort).filter(Boolean); }
       return item;
     }),
+    files: (state.files || []).map(fileShort).filter(Boolean),
     action: shape(action)
   };
   /* Сообщения, отправленные в очереди во время прошлого раунда: ИИ отвечает на них вместе с action. */
@@ -2061,7 +2162,7 @@ function buildRequest(action, queue) {
 /* Очередь сообщений двусторонняя: писать можно всегда — и вам, и ролям. Пока роли отвечают или пакет раунда в полёте, сообщение встаёт в очередь. */
 function queueAction(action) {
   const text = String(action.text || '').trim();
-  if (!text) { return; }
+  if (!text && !(action.files && action.files.length)) { return; }
   state.qid = (state.qid || 0) + 1;
   const item = {
     id: 'Q-' + state.qid,
@@ -2071,8 +2172,9 @@ function queueAction(action) {
     added_round: (state.round || 0) + 1,
     status: 'pending'
   };
+  if (action.files && action.files.length) { item.files = action.files.slice(); }
   state.queue.push(item);
-  pushLog({ kind: 'human', text: text, to: action.to || 'all', queued: true });
+  pushLog({ kind: 'human', text: text, to: action.to || 'all', queued: true, files: item.files || [] });
   save();
   renderAll();
   toast('Сообщение ' + item.id + ' в очереди: координатор потока передаст его ролям следующим раундом.');
@@ -2083,9 +2185,9 @@ function flushQueue() {
   const pending = pendingQueue();
   if (!pending.length || state.stage === 'closed') { return false; }
   const last = pending[pending.length - 1];
-  const action = { type: 'message', text: last.text, to: last.to ? keyOf(last.to) : 'all' };
+  const action = { type: 'message', text: last.text, to: last.to ? keyOf(last.to) : 'all', files: last.files || [] };
   const earlier = pending.slice(0, -1).map(function (m) {
-    return { type: 'message', text: m.text, to: m.to ? keyOf(m.to) : 'all' };
+    return { type: 'message', text: m.text, to: m.to ? keyOf(m.to) : 'all', files: m.files || [] };
   });
   /* Ожидающие сообщения человека помечаются переданными: полный срез уйдёт в пакете раунда. */
   pending.forEach(function (m) { m.status = 'routed'; });
@@ -2116,7 +2218,7 @@ function flushQueue() {
 
 function humanAction(action) {
   if (!state || state.stage === 'closed') { return; }
-  if (action.type === 'message' && !String(action.text || '').trim()) { return; }
+  if (action.type === 'message' && !String(action.text || '').trim() && !(action.files && action.files.length)) { return; }
   if ((playing || state.pending) && action.type === 'message') { queueAction(action); return; }
   if (playing || state.pending) { return; }
   prepareAction(action);
@@ -2125,8 +2227,8 @@ function humanAction(action) {
   state.respDraft = '';
   if (action.type === 'message') {
     const text = String(action.text).trim();
-    pushLog({ kind: 'human', text: text, to: action.to || 'all' });
-    state.transcript.push({ actor: 'human', text: text });
+    pushLog({ kind: 'human', text: text, to: action.to || 'all', files: action.files || [] });
+    state.transcript.push({ actor: 'human', text: text, files: (action.files || []).map(function (f) { return f.name; }).filter(Boolean) });
   } else {
     const label = actionLabel(action);
     pushLog({ kind: 'human_action', text: label });
@@ -2136,7 +2238,7 @@ function humanAction(action) {
   const earlier = [];
   pendingQueue().forEach(function (m) {
     m.status = 'routed';
-    earlier.push({ type: 'message', text: m.text, to: m.to ? keyOf(m.to) : 'all' });
+    earlier.push({ type: 'message', text: m.text, to: m.to ? keyOf(m.to) : 'all', files: m.files || [] });
   });
   if (state.mode === 'bridge') {
     state.pending = buildRequest(action, earlier);
@@ -2781,6 +2883,12 @@ function exportMarkdown() {
   state.log.filter(function (item) { return item.kind === 'report'; }).forEach(function (r) {
     out.push('- **' + ownerLabel(r.role) + '**: сделано: ' + r.done + '; далее: ' + r.next + '; блокеры: ' + r.blockers);
   });
+  if ((state.files || []).length) {
+    out.push('', '## Файлы');
+    state.files.forEach(function (f) {
+      out.push('- ' + f.name + ' (' + f.id + ', ' + fmtSize(f.size) + ')');
+    });
+  }
   if ((state.queue || []).length) {
     const byStatus = function (st) { return state.queue.filter(function (m) { return (m.status || 'pending') === st; }).length; };
     out.push('', '## Очередь сообщений');
@@ -2972,7 +3080,9 @@ function setView(view) {
 
 function sendMessage() {
   const field = $('msg');
-  humanAction({ type: 'message', text: field.value, to: $('to').value });
+  if (!state || state.stage === 'closed') { toast('Совещание закрыто — сообщение не отправлено.'); return; }
+  const files = pendingFiles.splice(0, pendingFiles.length);
+  humanAction({ type: 'message', text: field.value, to: $('to').value, files: files });
   field.value = '';
   field.style.height = '40px';
 }
@@ -2981,9 +3091,11 @@ function sendMessage() {
 function enqueueMessage() {
   const field = $('msg');
   const text = String(field.value || '').trim();
-  if (!text) { toast('Сначала напишите сообщение.'); return; }
+  const files = pendingFiles.slice();
+  if (!text && !files.length) { toast('Сначала напишите сообщение или прикрепите файл.'); return; }
   if (!state || state.stage === 'closed') { toast('Совещание закрыто — очередь не нужна.'); return; }
-  queueAction({ type: 'message', text: text, to: $('to').value });
+  pendingFiles.splice(0, pendingFiles.length);
+  queueAction({ type: 'message', text: text, to: $('to').value, files: files });
   field.value = '';
   field.style.height = '40px';
   field.focus();
@@ -3130,6 +3242,7 @@ function startMeeting(cfg) {
   state = restored ? stored : fresh;
   if (!Array.isArray(state.queue)) { state.queue = []; }   /* сохранения версии до 1.1.0 — очереди ещё не было */
   if (!state.qid) { state.qid = 0; }
+  if (!Array.isArray(state.files)) { state.files = []; }
   if (!state.roleStatus) { state.roleStatus = {}; }
   /* Файл правды мог прийти неполным (старое сохранение, чужое окно): добираем недостающие поля. */
   if (!Array.isArray(state.hr)) { state.hr = []; }
@@ -3175,6 +3288,7 @@ function init() {
   $('btnHelp').innerHTML = icon('help');
   $('btnPanel').innerHTML = icon('panel');
   $('btnMenu').innerHTML = icon('menu');
+  $('attachIcon').innerHTML = icon('attach');
   $('lfType').innerHTML = Object.keys(MEETING_TYPES).map(function (t) { return '<option value="' + t + '">' + esc(MEETING_TYPES[t]) + '</option>'; }).join('');
   $('launchScheme').innerHTML = schemeSvg();
 
@@ -3235,6 +3349,11 @@ function init() {
   $('backdrop').addEventListener('click', function () { setView('stage'); });
   $('send').addEventListener('click', sendMessage);
   $('enqueue').addEventListener('click', enqueueMessage);
+  $('attach').addEventListener('click', function () { $('fileInput').click(); });
+  $('fileInput').addEventListener('change', function (e) {
+    uploadFiles(e.target.files);
+    e.target.value = '';
+  });
   $('msg').addEventListener('input', function () { this.style.height = '40px'; this.style.height = Math.min(this.scrollHeight, 132) + 'px'; });
   $('msg').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
@@ -3247,6 +3366,12 @@ function init() {
     if (viewBtn) { setView(viewBtn.dataset.view); return; }
     const say = e.target.closest('[data-say]');
     if (say) { $('msg').value = say.dataset.say; sendMessage(); return; }
+    const removeFile = e.target.closest('[data-file-remove]');
+    if (removeFile) {
+      pendingFiles = pendingFiles.filter(function (f) { return f.id !== removeFile.dataset.fileRemove; });
+      renderAttachBar();
+      return;
+    }
     const actBtn = e.target.closest('[data-act]');
     if (actBtn) { runAction(actBtn); }
   });

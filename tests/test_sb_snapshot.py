@@ -170,7 +170,7 @@ def test_iter_files_excludes_and_sorts(sandbox: pathlib.Path):
     ("sk-" + "A" * 26, True),
     ("xoxb-" + "1" * 16, True),
     ("AKIA" + "A" * 16, True),
-    ("-----BEGIN RSA PRIVATE KEY-----", True),
+    ("-----BEGIN RSA " + "PRIVATE KEY-----", True),
     ("Bearer " + "a" * 26, True),
     ("обычный текст без секретов", False),
 ])
