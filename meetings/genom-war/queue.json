@@ -30,7 +30,7 @@
         "slug": "game-developer",
         "layer": 2
       },
-      "text": "T-0003-002: подключи сид-регресс 10 000 на сиде 20261103 в ворота G0 — отчёт в чат новым раундом.",
+      "text": "T-0003-002: подключи сид-регресс 10 000 на сиде 20261103 в ворота G0.",
       "added_round": 15,
       "status": "routed"
     },
@@ -44,7 +44,7 @@
         "slug": "ux-ui-designer",
         "layer": 2
       },
-      "text": "T-0003-003: три интерактивных макета спектр-слоя РЭБ (HTML) — файлы в репозиторий, проверка читаемости за 5 секунд.",
+      "text": "T-0003-003: три интерактивных макета спектр-слоя РЭБ (HTML).",
       "added_round": 15,
       "status": "routed"
     },
@@ -58,10 +58,108 @@
         "slug": "game-designer",
         "layer": 2
       },
-      "text": "T-0003-004: Ink-узел RU-2.3 «Штык» — файл узла в репозиторий; T-0003-005: скелет карты сюжетов по ген-условиям.",
+      "text": "T-0003-004: Ink-узел RU-2.3 «Штык»; T-0003-005: скелет карты сюжетов.",
       "added_round": 15,
       "status": "routed"
+    },
+    {
+      "id": "Q-6",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "адаптируй его под нас",
+      "added_round": 17,
+      "status": "routed",
+      "files": [
+        {
+          "id": "F-0002-633bb0",
+          "name": "системный манифест.txt",
+          "mime": "text/plain",
+          "size": 7434,
+          "from": "human",
+          "created_at": 1797054061692
+        }
+      ]
+    },
+    {
+      "id": "Q-8",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "адаптируй",
+      "added_round": 17,
+      "status": "routed"
+    },
+    {
+      "id": "Q-9",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "адаптируй",
+      "added_round": 17,
+      "status": "routed",
+      "files": [
+        {
+          "id": "F-0004-b89f60",
+          "name": "регистр ролей.txt",
+          "mime": "text/plain",
+          "size": 1594,
+          "from": "human",
+          "created_at": 1797054282146
+        },
+        {
+          "id": "F-0005-ef92ee",
+          "name": "паспорт по шаблону.txt",
+          "mime": "text/plain",
+          "size": 6713,
+          "from": "human",
+          "created_at": 1797054402344
+        }
+      ]
+    },
+    {
+      "id": "Q-10",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "",
+      "added_round": 17,
+      "status": "routed",
+      "files": [
+        {
+          "id": "F-0006-44b4f8",
+          "name": "EXECUTION_PROTOCOL.txt",
+          "mime": "text/plain",
+          "size": 14438,
+          "from": "human",
+          "created_at": 1797054814045
+        }
+      ]
+    },
+    {
+      "id": "Q-11",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "патч",
+      "added_round": 17,
+      "status": "routed",
+      "files": [
+        {
+          "id": "F-0007-bf4114",
+          "name": "патч.txt",
+          "mime": "text/plain",
+          "size": 2321,
+          "from": "human",
+          "created_at": 1797054867175
+        }
+      ]
     }
   ],
-  "taken_at": 1797049653396
+  "taken_at": 1797055173101
 }
