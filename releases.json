@@ -1,6 +1,30 @@
 {
-  "current_version": "1.0.1",
+  "current_version": "1.1.0",
   "releases": [
+    {
+      "version": "1.1.0",
+      "task_id": "T-0011-008",
+      "type": "minor",
+      "date": "2026-12-12",
+      "tag": "v1.1.0",
+      "rollback_point": "v1.0.1",
+      "commits": [
+        "7444fe1"
+      ],
+      "tests": {
+        "smoke": "4/4",
+        "regression": "52/52"
+      },
+      "notes_file": "releases/1.1.0.md",
+      "artifacts": [
+        "releases/1.1.0.md",
+        "test_reports/T-0011-008/smoke.md",
+        "CHANGELOG.md",
+        "docs/ideas/2026-12-12-meeting-window-ideas-cycle.md"
+      ],
+      "known_issues": [],
+      "status": "released"
+    },
     {
       "version": "1.0.1",
       "task_id": "T-0011-005",
