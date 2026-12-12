@@ -456,7 +456,7 @@ function renderBridgeBar() {
   if (state.mode === 'online' && state.pending) {
     bar.hidden = false;
     bar.innerHTML = icon('link') +
-      '<div class="grow">Раунд <b>' + state.pending.round + '</b> у ролям ИИ — ответ появится в этом окне сам.</div>' +
+      '<div class="grow">Раунд <b>' + state.pending.round + '</b> ушёл ролям ИИ — ответ появится в этом окне сам.</div>' +
       '<button class="btn btn-sm" type="button" data-act="net-retry">Повторить отправку</button>';
     return;
   }

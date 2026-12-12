@@ -50,7 +50,7 @@ function netScheduleSync() {
 }
 
 function netSendRound(packet) {
-  netChip('info', 'Раунд ' + (packet ? packet.round : '') + ' у ролям…');
+  netChip('info', 'Раунд ' + (packet ? packet.round : '') + ' ушёл ролям…');
   netApi('/api/round', { packet: packet }).then(function () {
     netChip('info', 'Роли совещания думают…');
   }).catch(function () {
