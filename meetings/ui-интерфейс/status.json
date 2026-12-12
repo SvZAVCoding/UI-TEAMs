@@ -3,7 +3,7 @@
   "meeting_id": "M-0010",
   "topic": "UI-интерфейс: окно и мост «Совещания», конвейер задач v1.2.0",
   "started_at": "2026-12-11T12:54:00+03:00",
-  "last_message_at": "2026-12-12T15:05:00+03:00",
+  "last_message_at": "2026-12-12T15:20:00+03:00",
   "idle_checks": 0,
   "cycle": 1,
   "writer": null,
@@ -11,9 +11,9 @@
   "ticks_without_progress": 0,
   "phase": "release",
   "release": {
-    "current_version": "1.0.0",
+    "current_version": "1.0.1",
     "release_status": "released",
-    "rollback_point": "pre-T-0010-014-v1.0.0"
+    "rollback_point": "v1.0.0"
   },
   "pending_gate": {
     "gate_id": "G-T-0011-001-01",

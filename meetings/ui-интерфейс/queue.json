@@ -506,7 +506,67 @@
       "text": "Проведи аудит по существующим ролям обнови промпты, протоколы и инструменты.",
       "added_round": 25,
       "status": "routed"
+    },
+    {
+      "id": "Q-39",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "при обновлении страницы пропали очереди.",
+      "added_round": 26,
+      "status": "routed"
+    },
+    {
+      "id": "Q-40",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "адаптируй",
+      "added_round": 26,
+      "status": "routed",
+      "files": [
+        {
+          "id": "F-0018-3e52a2",
+          "name": "протокол.txt",
+          "mime": "text/plain",
+          "size": 38187,
+          "from": "human",
+          "created_at": 1797058857715
+        }
+      ]
+    },
+    {
+      "id": "Q-41",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "адаптируй",
+      "added_round": 26,
+      "status": "routed",
+      "files": [
+        {
+          "id": "F-0019-07b5c6",
+          "name": "идеи.txt",
+          "mime": "text/plain",
+          "size": 13320,
+          "from": "human",
+          "created_at": 1797059213463
+        }
+      ]
+    },
+    {
+      "id": "Q-42",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Проанализируй все промпты, протоколы и т.д  и если что-то можно заменить на скрипты для экономии токенов, сделай их скриптами.",
+      "added_round": 26,
+      "status": "routed"
     }
   ],
-  "taken_at": 1797058108717
+  "taken_at": 1797061215194
 }

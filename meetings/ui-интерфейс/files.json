@@ -134,5 +134,21 @@
     "size": 132925,
     "path": "F-0017-f1e92c-итог.txt",
     "from": "human"
+  },
+  {
+    "id": "F-0018-3e52a2",
+    "name": "протокол.txt",
+    "mime": "text/plain",
+    "size": 38187,
+    "path": "F-0018-3e52a2-протокол.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0019-07b5c6",
+    "name": "идеи.txt",
+    "mime": "text/plain",
+    "size": 13320,
+    "path": "F-0019-07b5c6-идеи.txt",
+    "from": "human"
   }
 ]
