@@ -245,6 +245,17 @@
       "text": "Обновить систему по патчу 2 человека и вписать релизный протокол v1.0 (вложения F-0010, F-0011)",
       "result": "RELEASE_PROTOCOL.md v1.0 в .ai/meeting-system/; манифест v1.3 (старшинство с протоколами, глоссарий: DoR/rollback point/smoke/regression/hotfix/semver/ворота, порядок загрузки); bootstrap v1.2 (10 файлов-истин, 4 роли, releases.json проекта); Этап 6 мастер-промпта заменён по патчу (6.5–6.8, релизный контур); EXECUTION_PROTOCOL §5: коммиты release/test/rollback/hotfix; реестр: компетенции роли внедрения по патчу. Коммиты 241eda9, 9983efb, 965bb5b. releases.json инстанцирован в UI-TEAMs",
       "reroute_count": 0
+    },
+    {
+      "id": "T-0010-021",
+      "type": "task",
+      "from": "Координатор",
+      "to": "hr-department",
+      "created_at": "2026-12-12T12:02:00+03:00",
+      "status": "done",
+      "text": "Адаптировать QA-контур из вложений человека (аудитор, протокол аудита, патчи 3)",
+      "result": "QA_PROTOCOL v1.0 + role_qa v1.0; патч 3: мастер-промпт v1.2 (Этап 6 QA-гейт), координатор v1.2, внедрение v1.1, манифест v1.4, bootstrap v1.3 (5 ролей), реестр v1.3, коммиты 092fee4",
+      "reroute_count": 0
     }
   ]
 }
