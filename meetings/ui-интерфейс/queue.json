@@ -109,7 +109,21 @@
       "text": "здесь появились сообщения из другого собрания.",
       "added_round": 6,
       "status": "routed"
+    },
+    {
+      "id": "Q-12",
+      "from": {
+        "slug": "producer",
+        "layer": 2
+      },
+      "to": {
+        "slug": "qa-engineer",
+        "layer": 1
+      },
+      "text": "Проверь ворота T-0010-010: свежесть сборки (build_ui.py check), раздел протокола в README и подсказку окна, зелёный CI. Отчёт — в чат новым раундом.",
+      "added_round": 9,
+      "status": "routed"
     }
   ],
-  "taken_at": 1797023471905
+  "taken_at": 1797047625252
 }
