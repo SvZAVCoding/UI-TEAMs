@@ -515,6 +515,94 @@
       ],
       "result": "token-economy.md v1.1 §6 — карта «механика — скриптам, смысл — роли»; 4 новых скрипта: intake_check (DoReady), plan_check (дерево/трассировка), status_build (дашборд из первоисточников), final_report (отчёт §4.1); validate_studio --mode manifest (синхронизация версий); самотесты в studio-quality-gates 1.2.0 и на раннере (studio-layer-gates 1.1.0). Коммиты da790e9, 6e94301",
       "reroute_count": 0
+    },
+    {
+      "id": "T-0011-008",
+      "type": "task",
+      "from": "Координатор",
+      "to": "producer",
+      "created_at": "2026-12-12T12:00:00+03:00",
+      "status": "done",
+      "text": "Цикл идей окна «Совещание» (M-0010 r27): генерация, фильтр, реализация",
+      "result": "8 идей / 4 анти-идеи; фильтр 5/3; окно 1.9.8 (заголовок с раундом, непрочитанные, поиск «/», «новые реплики», адресация роли); 52/52 теста; релиз v1.1.0 (тег, 7444fe1 + e5781a6); smoke 4/4",
+      "reroute_count": 0
+    },
+    {
+      "id": "T-0011-009",
+      "type": "task",
+      "from": "Координатор",
+      "to": "producer",
+      "created_at": "2026-12-12T12:00:00+03:00",
+      "status": "done",
+      "text": "Полный аудит пяти проектов на полноту и качество (r28, активация T-0011-001)",
+      "result": "docs/audit/2026-12-12-full-projects-audit.md: ворота и Actions 5/5 зелёные; находки Н-1…Н-6, мини-циклы идей по каждой; bebd6c8",
+      "reroute_count": 0
+    },
+    {
+      "id": "T-0011-010",
+      "type": "task",
+      "from": "Координатор",
+      "to": "producer",
+      "created_at": "2026-12-12T12:00:00+03:00",
+      "status": "done",
+      "text": "Волна-1 фиксы аудита: Н-1, Н-2, Н-3 (r28)",
+      "result": "pilot 18de62e (биты файлов, .pytest_cache); реестр студии 1.2.1 (P-0003 посчитан); validate_studio all зелёный",
+      "reroute_count": 0
+    },
+    {
+      "id": "T-0011-011",
+      "type": "task",
+      "from": "Координатор",
+      "to": "producer",
+      "created_at": "2026-12-12T12:00:00+03:00",
+      "status": "in_progress",
+      "text": "Гейт сверки projects.count ↔ воркспейсы + самотест (дыра Н-4)",
+      "result": "",
+      "reroute_count": 0
+    },
+    {
+      "id": "T-0011-012",
+      "type": "task",
+      "from": "Координатор",
+      "to": "producer",
+      "created_at": "2026-12-12T12:00:00+03:00",
+      "status": "in_progress",
+      "text": "Страница-сравнение трёх макетов РЭБ для живой проверки G1 (GWAR)",
+      "result": "",
+      "reroute_count": 0
+    },
+    {
+      "id": "T-0011-013",
+      "type": "task",
+      "from": "Координатор",
+      "to": "producer",
+      "created_at": "2026-12-12T12:00:00+03:00",
+      "status": "done",
+      "text": "Раннер в отдельный публичный репозиторий, платформа — приватная (r29)",
+      "result": "SvZAVCoding/z-ai-runner создан (c462c03: хаб, runner-hub на self-hosted, регистрация, шаблон); z-ai-platform private: true, все воркфлоу self-hosted; мастер-план 1.1 (290b960)",
+      "reroute_count": 0
+    },
+    {
+      "id": "T-0011-014",
+      "type": "task",
+      "from": "Координатор",
+      "to": "producer",
+      "created_at": "2026-12-12T12:00:00+03:00",
+      "status": "in_progress",
+      "text": "Перевод остальных репозиториев в приватные по шаблону self-hosted (волна 3)",
+      "result": "порядок: pilot → UI-TEAMs → z-ai-studio → GWAR (cargo — проверка способностей раннера)",
+      "reroute_count": 0
+    },
+    {
+      "id": "T-0011-015",
+      "type": "task",
+      "from": "Координатор",
+      "to": "producer",
+      "created_at": "2026-12-12T12:00:00+03:00",
+      "status": "registered",
+      "text": "Аудит на дублирование и расслоение (r30): роли залов против канона студии, реестры ролей между залами, зеркала (by design — исключить)",
+      "result": "",
+      "reroute_count": 0
     }
   ]
 }
