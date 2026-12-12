@@ -707,9 +707,45 @@
           "created_at": 1797055229350
         }
       ]
+    },
+    {
+      "id": "Q-31",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "адаптируй",
+      "added_round": 19,
+      "status": "pending",
+      "files": [
+        {
+          "id": "F-0012-e9c40a",
+          "name": "аудитор.txt",
+          "mime": "text/plain",
+          "size": 7462,
+          "from": "human",
+          "created_at": 1797055402205
+        },
+        {
+          "id": "F-0013-3db5e9",
+          "name": "протокол аудитор.txt",
+          "mime": "text/plain",
+          "size": 7082,
+          "from": "human",
+          "created_at": 1797055437387
+        },
+        {
+          "id": "F-0014-1af47a",
+          "name": "патчи 3.txt",
+          "mime": "text/plain",
+          "size": 5518,
+          "from": "human",
+          "created_at": 1797055483026
+        }
+      ]
     }
   ],
-  "qid": 30,
+  "qid": 31,
   "files": [
     {
       "id": "F-0001-b08b9e",
@@ -806,6 +842,22 @@
       "size": 7462,
       "from": "human",
       "created_at": 1797055402205
+    },
+    {
+      "id": "F-0013-3db5e9",
+      "name": "протокол аудитор.txt",
+      "mime": "text/plain",
+      "size": 7082,
+      "from": "human",
+      "created_at": 1797055437387
+    },
+    {
+      "id": "F-0014-1af47a",
+      "name": "патчи 3.txt",
+      "mime": "text/plain",
+      "size": 5518,
+      "from": "human",
+      "created_at": 1797055483026
     }
   ],
   "roleStatus": {
@@ -2828,6 +2880,40 @@
       "files": [],
       "ts": 1797055420049,
       "round": 17
+    },
+    {
+      "kind": "human",
+      "text": "адаптируй",
+      "to": "all",
+      "queued": true,
+      "files": [
+        {
+          "id": "F-0012-e9c40a",
+          "name": "аудитор.txt",
+          "mime": "text/plain",
+          "size": 7462,
+          "from": "human",
+          "created_at": 1797055402205
+        },
+        {
+          "id": "F-0013-3db5e9",
+          "name": "протокол аудитор.txt",
+          "mime": "text/plain",
+          "size": 7082,
+          "from": "human",
+          "created_at": 1797055437387
+        },
+        {
+          "id": "F-0014-1af47a",
+          "name": "патчи 3.txt",
+          "mime": "text/plain",
+          "size": 5518,
+          "from": "human",
+          "created_at": 1797055483026
+        }
+      ],
+      "ts": 1797055498756,
+      "round": 18
     }
   ],
   "transcript": [
@@ -4302,7 +4388,7 @@
   "started": 1796985644158,
   "closed": null,
   "summary": "",
-  "updated": 1797055420309,
+  "updated": 1797055498758,
   "respDraft": "",
   "token": "wL2Mimsesk2gIXsF",
   "roleChain": 0
