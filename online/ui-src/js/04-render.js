@@ -70,7 +70,11 @@ function renderQueue() {
 
 function renderTop() {
   $('projName').textContent = state.project.name;
-  document.title = 'Совещание · ' + state.project.name;
+  /* v1.9.8: живой заголовок вкладки — раунд и этап видны из полосы вкладок браузера,
+   * счётчик непрочитанных стоит первым, чтобы не срезалось при узкой вкладке. */
+  const stageInfo = STAGES[stageIndex(state.stage)];
+  document.title = (unread ? '(' + unread + ' новых) ' : '') + 'Совещание · ' + state.project.name +
+    ' · Раунд ' + state.round + ' · ' + (stageInfo ? stageInfo.label : state.stage);
   const chips = [
     '<span class="chip">' + esc(state.meeting.id) + '</span>',
     state.project.id ? '<span class="chip">' + esc(state.project.id) + '</span>' : '',
@@ -512,7 +516,8 @@ function lightHtml(text, forced) {
 
 function wrapMsg(item, role, body) {
   return '<div class="ev msg">' + avatarHtml(keyOf(role)) + '<div class="msg-body"><div class="msg-head">' +
-    '<span class="msg-who">' + esc(infoOf(role).title) + '</span>' + headTags(item, role) + '</div>' + body + '</div></div>';
+    '<span class="msg-who">' + esc(infoOf(role).title) + '</span>' + headTags(item, role) +
+    '<button class="icon-btn quote-btn" type="button" data-act="quote-role" data-id="' + esc(keyOf(role)) + '" aria-label="Ответить роли" title="Ответить этой роли">' + icon('reply') + '</button></div>' + body + '</div></div>';
 }
 
 function headTags(item, role) {
@@ -538,7 +543,7 @@ function replyBody(item) {
   return html + fileChips(item.files);
 }
 
-function logNode(item) {
+function logNodeBase(item) {
   const ts = fmtTime(item.ts);
   if (item.kind === 'system') { return el('<div class="ev ev-system"><span>' + esc(item.text) + '</span></div>'); }
   if (item.kind === 'note') { return el('<div class="ev ev-system"><span style="color:var(--warn)">' + esc(item.text) + '</span></div>'); }
@@ -632,6 +637,26 @@ function logNode(item) {
   return el('<div class="ev ev-system"><span>Неизвестное событие</span></div>');
 }
 
+/* v1.9.8: каждый узел несёт data-search — текст события для фильтра поиска по стенограмме. */
+function logNode(item) {
+  const node = logNodeBase(item);
+  if (node) { node.setAttribute('data-search', searchText(item)); }
+  return node;
+}
+
+function searchText(item) {
+  const parts = [
+    item.text, item.note, item.question,
+    item.role ? infoOf(item.role).title : '',
+    item.from ? infoOf(item.from).title : '',
+    (item.kind === 'decision' || item.kind === 'handoff' || item.kind === 'hr_result') ? item.id : '',
+    item.task ? item.task.id + ' ' + item.task.title : '',
+    item.hr ? item.hr.title + ' ' + item.hr.reason : '',
+    item.positions ? item.positions.map(function (p) { return p.fact + ' ' + p.proposal; }).join(' ') : ''
+  ];
+  return parts.filter(Boolean).join(' · ').toLowerCase();
+}
+
 function rebuildTranscript() {
   const box = $('transcript');
   box.innerHTML = '';
@@ -640,6 +665,55 @@ function rebuildTranscript() {
     return;
   }
   state.log.forEach(function (item) { box.appendChild(logNode(item)); });
+  applySearchFilter();
+  updateNewMsgs();
+}
+
+/* --- Поиск по стенограмме (v1.9.8): фильтр без перерисовки, счётчик находок --- */
+function applySearchFilter() {
+  const box = $('transcript');
+  if (!box) { return; }
+  const q = searchQuery.trim().toLowerCase();
+  let shown = 0;
+  Array.prototype.forEach.call(box.children, function (node) {
+    const hay = (node.getAttribute && node.getAttribute('data-search')) || '';
+    const hit = !q || hay.indexOf(q) >= 0;
+    node.hidden = !hit;
+    if (hit) { shown += 1; }
+  });
+  const count = $('searchCount');
+  if (count) { count.textContent = q ? ('Найдено: ' + shown) : ''; }
+}
+
+function openSearch() {
+  const line = $('searchLine');
+  if (!line || !state) { return; }
+  line.hidden = false;
+  const box = $('searchBox');
+  if (box) { box.focus(); }
+}
+
+function closeSearch() {
+  searchQuery = '';
+  const line = $('searchLine');
+  if (line) {
+    line.hidden = true;
+    const box = $('searchBox');
+    if (box) { box.value = ''; }
+  }
+  applySearchFilter();
+}
+
+/* v1.9.8: кнопка «новые реплики» — сколько пришло, пока стенограмма прокручена вверх. */
+function updateNewMsgs() {
+  const btn = $('newMsgs');
+  if (!btn || !state) { return; }
+  const box = $('transcript');
+  if (!box) { return; }
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
+  if (near) { missed = 0; }
+  btn.hidden = missed < 1;
+  btn.textContent = '↓ ' + plural(missed, 'новая реплика', 'новые реплики', 'новых реплик');
 }
 
 function emptyNode() {

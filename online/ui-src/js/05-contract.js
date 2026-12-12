@@ -41,13 +41,24 @@ function pushLog(item) {
   const emptyBox = box.querySelector('.empty');
   if (emptyBox) { emptyBox.remove(); }
   box.appendChild(logNode(item));
+  /* v1.9.8: активный поиск распространяется на свежие узлы — фильтр без перерисовки. */
+  if (searchQuery) { applySearchFilter(); }
+  /* v1.9.8: свёрнутая вкладка копит непрочитанные — счётчик уходит в заголовок вкладки. */
+  if (document.hidden) { unread += 1; renderTop(); }
   scrollTranscript();
 }
 
 function scrollTranscript(force) {
   const box = $('transcript');
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
-  if (near || force) { box.scrollTop = box.scrollHeight; }
+  if (near || force) {
+    box.scrollTop = box.scrollHeight;
+    missed = 0;
+  } else {
+    /* v1.9.8: стенограмма прокручена вверх — реплика пришла «мимо глаз», считаем для кнопки. */
+    missed += 1;
+  }
+  updateNewMsgs();
 }
 
 function setAwaiting(value) {

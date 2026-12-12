@@ -4,6 +4,9 @@ let playing = false;     // идёт проигрывание событий о�
 let pendingFiles = [];   // файлы, прикреплённые к ещё не отправленному сообщению
 let activeTab = 'agenda';
 let restored = false;
+let unread = 0;         // непрочитанные реплики, пока окно свёрнуто — счётчик живёт в заголовке вкладки (v1.9.8)
+let missed = 0;         // реплики, пришедшие, когда стенограмма прокручена вверх — кнопка «новые реплики» (v1.9.8)
+let searchQuery = '';   // активный поиск по стенограмме (v1.9.8)
 
 function keyOf(role) {
   if (!role || role.slug === 'human') { return '0:human'; }

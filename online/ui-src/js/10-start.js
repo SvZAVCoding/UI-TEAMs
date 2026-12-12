@@ -122,6 +122,16 @@ function runAction(button) {
   }
   if (act === 'skip') { skipPlayback = true; }
   if (act === 'net-retry' && state && state.pending) { netSendRound(state.pending); }
+  /* v1.9.8: адресация роли одной кнопкой с её реплики — «кому» ставится сам, ввод в фокусе. */
+  if (act === 'quote-role') {
+    const key = data.id;
+    const sel = $('to');
+    if (Array.prototype.some.call(sel.options, function (o) { return o.value === key; })) { sel.value = key; }
+    $('msg').focus();
+    toast('Адресат в поле «Кому»: ' + infoOf(roleRef(key)).title, 'ok');
+  }
+  /* v1.9.8: кнопка «новые реплики» — к последним сообщениям и снять счётчик. */
+  if (act === 'jump-new') { scrollTranscript(true); }
   if (act === 'close') { closeMeeting(); }
   if (act.indexOf('say:') === 0) {
     $('msg').value = act.slice(4);
@@ -219,6 +229,8 @@ function init() {
   $('btnHelp').innerHTML = icon('help');
   $('btnPanel').innerHTML = icon('panel');
   $('btnMenu').innerHTML = icon('menu');
+  $('btnSearch').innerHTML = icon('search');
+  $('searchClose').innerHTML = icon('x');
   $('attachIcon').innerHTML = icon('attach');
   $('lfType').innerHTML = Object.keys(MEETING_TYPES).map(function (t) { return '<option value="' + t + '">' + esc(MEETING_TYPES[t]) + '</option>'; }).join('');
   $('launchScheme').innerHTML = schemeSvg();
@@ -255,6 +267,14 @@ function init() {
   });
   $('btnHelp').addEventListener('click', helpDialog);
   $('btnMenu').addEventListener('click', menuDialog);
+  $('btnSearch').addEventListener('click', openSearch);
+  $('searchClose').addEventListener('click', closeSearch);
+  $('searchBox').addEventListener('input', function () { searchQuery = this.value; applySearchFilter(); });
+  /* v1.9.8: возврат во вкладку снимает счётчик непрочитанных; прокрутка к низу прячет «новые реплики». */
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && state) { unread = 0; renderTop(); updateNewMsgs(); }
+  });
+  $('transcript').addEventListener('scroll', updateNewMsgs);
   $('btnPanel').addEventListener('click', function () { setView('panel'); switchTab('bridge'); });
   $('backdrop').addEventListener('click', function () { setView('stage'); });
   $('send').addEventListener('click', sendMessage);
@@ -329,7 +349,14 @@ function init() {
     if (e.key === 'Escape') {
       const top = $('modals').lastElementChild;
       if (top) { top.remove(); }
+      else if ($('searchLine') && !$('searchLine').hidden) { closeSearch(); }
       else if (document.body.classList.contains('panel-open')) { setView('stage'); }
+    }
+    /* v1.9.8: «/» открывает поиск по стенограмме, когда курсор не в поле ввода. */
+    if (e.key === '/' && state && document.activeElement &&
+        !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      openSearch();
     }
   });
   document.addEventListener('paste', function (e) {

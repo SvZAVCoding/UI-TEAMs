@@ -21,6 +21,7 @@
       <span class="chip chip-accent" id="modeChip">Мост к ИИ</span>
       <span class="chip" id="netChip" hidden></span>
       <span class="chip chip-warn" id="queueChip" hidden>Очередь: 0</span>
+      <button class="icon-btn" id="btnSearch" type="button" aria-label="Поиск по стенограмме" title="Поиск по стенограмме ( / )"></button>
       <button class="icon-btn" id="btnHelp" type="button" aria-label="Как это работает"></button>
       <button class="icon-btn" id="btnTheme" type="button" aria-label="Сменить тему"></button>
       <button class="icon-btn" id="btnPanel" type="button" aria-label="Открыть панель повестки и доски"></button>
@@ -40,7 +41,13 @@
   <main class="stage">
     <div class="stepper" id="stepper" aria-label="Этапы совещания"></div>
     <div class="hint-line" id="hintLine"></div>
+    <div class="search-line" id="searchLine" hidden>
+      <input id="searchBox" type="search" placeholder="Поиск по стенограмме: текст или роль…" aria-label="Поиск по стенограмме">
+      <span class="search-count" id="searchCount"></span>
+      <button class="icon-btn" id="searchClose" type="button" aria-label="Закрыть поиск"></button>
+    </div>
     <div class="transcript" id="transcript" role="log" aria-live="polite" aria-label="Ход совещания"></div>
+    <button class="new-msgs" id="newMsgs" type="button" data-act="jump-new" hidden>↓ Новые реплики</button>
     <div class="bridge-bar" id="bridgeBar" hidden></div>
     <div class="composer">
       <div class="attach-bar" id="attachBar" hidden></div>

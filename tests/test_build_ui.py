@@ -52,14 +52,14 @@ def test_assemble_is_deterministic_and_complete():
     second = build_ui.assemble(REAL_UI)
     assert first == second
     assert first.startswith("<!DOCTYPE html>\n<!-- zai-template: v1")
-    assert "version: 1.9.7" in first
+    assert "version: 1.9.8" in first
     assert "const REQUIRED = {" in first
     assert "function renderActiveMeeting" in first
     assert 'id="activeBox"' in first
     assert 'id="activeItems"' in first
     assert "скриншот-" in first
     assert "max-height: min(240px, 32vh)" in first
-    assert "PAGE_VER = '1.9.7'" in first
+    assert "PAGE_VER = '1.9.8'" in first
     assert "file-media" in first
     assert first.rstrip().endswith("</html>")
 
@@ -209,6 +209,23 @@ def test_main_dispatch(tmp_path, capsys, monkeypatch):
     assert "устарел" in capsys.readouterr().out
     assert build_ui.main(["nonsense"]) == 2
     assert "использование" in capsys.readouterr().err
+
+
+def test_reading_helpers_v198():
+    """Фичи 1.9.8: живой заголовок, непрочитанные, поиск, «новые реплики», адресация роли.
+
+    Сборка обязана нести строку поиска с счётчиком находок, кнопку «новые реплики»,
+    счётчик непрочитанных со сбросом при возврате во вкладку и адресацию роли с реплики.
+    """
+    first = build_ui.assemble(REAL_UI)
+    assert 'id="searchLine"' in first
+    assert 'id="searchBox"' in first
+    assert "function applySearchFilter" in first
+    assert 'id="newMsgs"' in first
+    assert 'data-act="jump-new"' in first
+    assert 'data-act="quote-role"' in first
+    assert "document.addEventListener('visibilitychange'" in first
+    assert "logNodeBase" in first
 
 
 def test_repo_meeting_is_fresh():

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!-- zai-template: v1
-version: 1.9.7
+version: 1.9.8
 updated: 2026-12-12
-description: Интерфейс «Совещание» студии (слой 2): собирается из модульных исходников online/ui-src/ сборкой tools/build_ui.py (build — собрать, check — проверить свежесть); редактировать meeting.html руками нельзя. Ход совещания по протоколу meetings/protocol.md — ожидание первого сообщения, повестка, обсуждение, решения, отчёты, закрытие — с параллельными дорожками кадров и доски реализации. Обмен с ИИ-оператором идёт пакетами контракта meeting-packet.schema.json: интерфейс не вызывает модель напрямую. Онлайн-версия (mode online) обменивается теми же пакетами с сервером моста автоматически: раунды уходят POST /api/round, события ИИ приходят опросом GET /api/events, состояние после каждого сохранения становится файлом правды на сервере (POST /api/sync). Открытие окна — по ссылке-адресу с токеном (/m/{токен}); конфиг запуска и файл правды приходят с сервера; на стартовом экране карты «Продолжить» — по одной на каждое открытое совещание мультисовещательного моста (GET /api/active). Совещание, созданное в самом окне, регистрируется на мосту через POST /api/window/create. Очередь двусторонняя: сообщения человека и ролей копятся и передаются координатором потока. С 1.7.0: вставка скриншота из буфера (Ctrl+V в поле ввода), очередь ограничена по высоте и не вытесняет ввод, высота шапки подстраивается под содержимое, тосты получили токен --ink. С 1.8.0: картинки и видео показываются в транскрипте сразу (инлайн, роли прикладывают их к сообщениям), низкие окна больше не распухают — транскрипт ограничен по высоте, страница скроллится аккуратным потоком, окно само перезагружается на свежую сборку моста по метке версии. С 1.9.0: общение ролей идёт через раунды — событие handoff передаёт задание от роли роли через чат, сообщение встаёт в очередь и образует следующий раунд, исполнитель берёт задание в новом раунде и отчитывается в чат; цепочка раундов ролей без человека ограничена пятью, сообщение человека разрывает цепочку. С 1.9.2: «К списку совещаний» ведёт на главную страницу без токена — карта всех совещаний моста. С 1.9.3: клик по роли в зале открывает компактное окно роли с миссией и промптом. С 1.9.4: заголовок панели совещания, закрытые пункты повестки отдельным блоком. С 1.9.7: очередь показывает и сообщения «у ролей» (переданные в текущий раунд) — после перезагрузки страницы очередь не пропадает (Q-39), полоса очереди остаётся видимой, пока раунд формирует ответ.
+description: Интерфейс «Совещание» студии (слой 2): собирается из модульных исходников online/ui-src/ сборкой tools/build_ui.py (build — собрать, check — проверить свежесть); редактировать meeting.html руками нельзя. Ход совещания по протоколу meetings/protocol.md — ожидание первого сообщения, повестка, обсуждение, решения, отчёты, закрытие — с параллельными дорожками кадров и доски реализации. Обмен с ИИ-оператором идёт пакетами контракта meeting-packet.schema.json: интерфейс не вызывает модель напрямую. Онлайн-версия (mode online) обменивается теми же пакетами с сервером моста автоматически: раунды уходят POST /api/round, события ИИ приходят опросом GET /api/events, состояние после каждого сохранения становится файлом правды на сервере (POST /api/sync). Открытие окна — по ссылке-адресу с токеном (/m/{токен}); конфиг запуска и файл правды приходят с сервера; на стартовом экране карты «Продолжить» — по одной на каждое открытое совещание мультисовещательного моста (GET /api/active). Совещание, созданное в самом окне, регистрируется на мосту через POST /api/window/create. Очередь двусторонняя: сообщения человека и ролей копятся и передаются координатором потока. С 1.7.0: вставка скриншота из буфера (Ctrl+V в поле ввода), очередь ограничена по высоте и не вытесняет ввод, высота шапки подстраивается под содержимое, тосты получили токен --ink. С 1.8.0: картинки и видео показываются в транскрипте сразу (инлайн, роли прикладывают их к сообщениям), низкие окна больше не распухают — транскрипт ограничен по высоте, страница скроллится аккуратным потоком, окно само перезагружается на свежую сборку моста по метке версии. С 1.9.0: общение ролей идёт через раунды — событие handoff передаёт задание от роли роли через чат, сообщение встаёт в очередь и образует следующий раунд, исполнитель берёт задание в новом раунде и отчитывается в чат; цепочка раундов ролей без человека ограничена пятью, сообщение человека разрывает цепочку. С 1.9.2: «К списку совещаний» ведёт на главную страницу без токена — карта всех совещаний моста. С 1.9.3: клик по роли в зале открывает компактное окно роли с миссией и промптом. С 1.9.4: заголовок панели совещания, закрытые пункты повестки отдельным блоком. С 1.9.7: очередь показывает и сообщения «у ролей» (переданные в текущий раунд) — после перезагрузки страницы очередь не пропадает (Q-39), полоса очереди остаётся видимой, пока раунд формирует ответ. С 1.9.8: живой заголовок вкладки (проект, раунд и этап), счётчик непрочитанных реплик в заголовке, пока окно свёрнуто, поиск по стенограмме (кнопка и клавиша «/», Esc — сброс, фильтр с счётчиком находок), кнопка «новые реплики», когда стенограмма прокручена вверх, адресация роли одной кнопкой с её реплики (цикл идей M-0010, раунд 27).
 -->
 <html lang="ru">
 <head>
@@ -435,6 +435,30 @@ video.media-shot {
 }
 .suggest:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
+/* ---------- Поиск по стенограмме и «новые реплики» (v1.9.8) ---------- */
+.search-line {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 20px;
+  background: var(--surface-2); border-bottom: 1px solid var(--line);
+}
+.search-line input {
+  flex: 1; min-width: 0;
+  border: 1px solid var(--line-2); border-radius: 10px;
+  background: var(--surface); color: var(--text);
+  padding: 7px 12px; font-size: 13.5px; font-family: inherit;
+}
+.search-count { font-size: 12px; color: var(--text-3); flex: none; }
+.new-msgs {
+  display: block; margin: 0 20px 8px;
+  border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent);
+  border-radius: 10px; padding: 8px 12px;
+  font-size: 13px; font-weight: 600; text-align: center;
+}
+.new-msgs:hover { background: var(--accent); color: #fff; }
+[data-theme="dark"] .new-msgs:hover { color: #0B1220; }
+.quote-btn { flex: none; margin-left: auto; }
+.quote-btn svg { width: 14px; height: 14px; }
+
 /* ---------- Пакет раунда и редактор ---------- */
 .bridge-bar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -803,6 +827,7 @@ video.media-shot {
       <span class="chip chip-accent" id="modeChip">Мост к ИИ</span>
       <span class="chip" id="netChip" hidden></span>
       <span class="chip chip-warn" id="queueChip" hidden>Очередь: 0</span>
+      <button class="icon-btn" id="btnSearch" type="button" aria-label="Поиск по стенограмме" title="Поиск по стенограмме ( / )"></button>
       <button class="icon-btn" id="btnHelp" type="button" aria-label="Как это работает"></button>
       <button class="icon-btn" id="btnTheme" type="button" aria-label="Сменить тему"></button>
       <button class="icon-btn" id="btnPanel" type="button" aria-label="Открыть панель повестки и доски"></button>
@@ -822,7 +847,13 @@ video.media-shot {
   <main class="stage">
     <div class="stepper" id="stepper" aria-label="Этапы совещания"></div>
     <div class="hint-line" id="hintLine"></div>
+    <div class="search-line" id="searchLine" hidden>
+      <input id="searchBox" type="search" placeholder="Поиск по стенограмме: текст или роль…" aria-label="Поиск по стенограмме">
+      <span class="search-count" id="searchCount"></span>
+      <button class="icon-btn" id="searchClose" type="button" aria-label="Закрыть поиск"></button>
+    </div>
     <div class="transcript" id="transcript" role="log" aria-live="polite" aria-label="Ход совещания"></div>
+    <button class="new-msgs" id="newMsgs" type="button" data-act="jump-new" hidden>↓ Новые реплики</button>
     <div class="bridge-bar" id="bridgeBar" hidden></div>
     <div class="composer">
       <div class="attach-bar" id="attachBar" hidden></div>
@@ -924,7 +955,7 @@ window.addEventListener('error', function (e) { showFatal('Ошибка инте
 /* ========== 1. Константы и каталог ролей ========== */
 const CONTRACT = 'meeting-packet';
 const VERSION = '1.3.0';
-const PAGE_VER = '1.9.7';     // версия сборки: сервер помечает ею /api/events — окно само перезагрузится на свежую (v1.9.7: очередь показывает сообщения «у ролей» после перезагрузки — не пропадают, Q-39; v1.9.6: кнопки решений во время ответа)
+const PAGE_VER = '1.9.8';     // версия сборки: сервер помечает ею /api/events — окно само перезагрузится на свежую (v1.9.8: живой заголовок вкладки с раундом и этапом, счётчик непрочитанных, поиск по стенограмме, кнопка «новые реплики», адресация роли с реплики — цикл идей M-0010 раунд 27; v1.9.7: очередь показывает сообщения «у ролей» после перезагрузки — не пропадают, Q-39; v1.9.6: кнопки решений во время ответа)
 const REPLY_BUDGET_CHARS = 900;   // около 150 токенов реплики роли по протоколу
 
 const STAGES = [
@@ -1056,7 +1087,9 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',
   attach: '<path d="m21.4 11.6-8.9 8.9a6 6 0 0 1-8.5-8.5l9.6-9.6a4 4 0 0 1 5.7 5.7l-9.6 9.6a2 2 0 0 1-2.8-2.8l8.9-8.9"/>',
-  play: '<path d="m6 4 14 8-14 8z"/>'
+  play: '<path d="m6 4 14 8-14 8z"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>',
+  reply: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v6"/>'
 };
 
 function icon(name) {
@@ -1407,6 +1440,9 @@ let playing = false;     // идёт проигрывание событий о�
 let pendingFiles = [];   // файлы, прикреплённые к ещё не отправленному сообщению
 let activeTab = 'agenda';
 let restored = false;
+let unread = 0;         // непрочитанные реплики, пока окно свёрнуто — счётчик живёт в заголовке вкладки (v1.9.8)
+let missed = 0;         // реплики, пришедшие, когда стенограмма прокручена вверх — кнопка «новые реплики» (v1.9.8)
+let searchQuery = '';   // активный поиск по стенограмме (v1.9.8)
 
 function keyOf(role) {
   if (!role || role.slug === 'human') { return '0:human'; }
@@ -1636,7 +1672,11 @@ function renderQueue() {
 
 function renderTop() {
   $('projName').textContent = state.project.name;
-  document.title = 'Совещание · ' + state.project.name;
+  /* v1.9.8: живой заголовок вкладки — раунд и этап видны из полосы вкладок браузера,
+   * счётчик непрочитанных стоит первым, чтобы не срезалось при узкой вкладке. */
+  const stageInfo = STAGES[stageIndex(state.stage)];
+  document.title = (unread ? '(' + unread + ' новых) ' : '') + 'Совещание · ' + state.project.name +
+    ' · Раунд ' + state.round + ' · ' + (stageInfo ? stageInfo.label : state.stage);
   const chips = [
     '<span class="chip">' + esc(state.meeting.id) + '</span>',
     state.project.id ? '<span class="chip">' + esc(state.project.id) + '</span>' : '',
@@ -2078,7 +2118,8 @@ function lightHtml(text, forced) {
 
 function wrapMsg(item, role, body) {
   return '<div class="ev msg">' + avatarHtml(keyOf(role)) + '<div class="msg-body"><div class="msg-head">' +
-    '<span class="msg-who">' + esc(infoOf(role).title) + '</span>' + headTags(item, role) + '</div>' + body + '</div></div>';
+    '<span class="msg-who">' + esc(infoOf(role).title) + '</span>' + headTags(item, role) +
+    '<button class="icon-btn quote-btn" type="button" data-act="quote-role" data-id="' + esc(keyOf(role)) + '" aria-label="Ответить роли" title="Ответить этой роли">' + icon('reply') + '</button></div>' + body + '</div></div>';
 }
 
 function headTags(item, role) {
@@ -2104,7 +2145,7 @@ function replyBody(item) {
   return html + fileChips(item.files);
 }
 
-function logNode(item) {
+function logNodeBase(item) {
   const ts = fmtTime(item.ts);
   if (item.kind === 'system') { return el('<div class="ev ev-system"><span>' + esc(item.text) + '</span></div>'); }
   if (item.kind === 'note') { return el('<div class="ev ev-system"><span style="color:var(--warn)">' + esc(item.text) + '</span></div>'); }
@@ -2198,6 +2239,26 @@ function logNode(item) {
   return el('<div class="ev ev-system"><span>Неизвестное событие</span></div>');
 }
 
+/* v1.9.8: каждый узел несёт data-search — текст события для фильтра поиска по стенограмме. */
+function logNode(item) {
+  const node = logNodeBase(item);
+  if (node) { node.setAttribute('data-search', searchText(item)); }
+  return node;
+}
+
+function searchText(item) {
+  const parts = [
+    item.text, item.note, item.question,
+    item.role ? infoOf(item.role).title : '',
+    item.from ? infoOf(item.from).title : '',
+    (item.kind === 'decision' || item.kind === 'handoff' || item.kind === 'hr_result') ? item.id : '',
+    item.task ? item.task.id + ' ' + item.task.title : '',
+    item.hr ? item.hr.title + ' ' + item.hr.reason : '',
+    item.positions ? item.positions.map(function (p) { return p.fact + ' ' + p.proposal; }).join(' ') : ''
+  ];
+  return parts.filter(Boolean).join(' · ').toLowerCase();
+}
+
 function rebuildTranscript() {
   const box = $('transcript');
   box.innerHTML = '';
@@ -2206,6 +2267,55 @@ function rebuildTranscript() {
     return;
   }
   state.log.forEach(function (item) { box.appendChild(logNode(item)); });
+  applySearchFilter();
+  updateNewMsgs();
+}
+
+/* --- Поиск по стенограмме (v1.9.8): фильтр без перерисовки, счётчик находок --- */
+function applySearchFilter() {
+  const box = $('transcript');
+  if (!box) { return; }
+  const q = searchQuery.trim().toLowerCase();
+  let shown = 0;
+  Array.prototype.forEach.call(box.children, function (node) {
+    const hay = (node.getAttribute && node.getAttribute('data-search')) || '';
+    const hit = !q || hay.indexOf(q) >= 0;
+    node.hidden = !hit;
+    if (hit) { shown += 1; }
+  });
+  const count = $('searchCount');
+  if (count) { count.textContent = q ? ('Найдено: ' + shown) : ''; }
+}
+
+function openSearch() {
+  const line = $('searchLine');
+  if (!line || !state) { return; }
+  line.hidden = false;
+  const box = $('searchBox');
+  if (box) { box.focus(); }
+}
+
+function closeSearch() {
+  searchQuery = '';
+  const line = $('searchLine');
+  if (line) {
+    line.hidden = true;
+    const box = $('searchBox');
+    if (box) { box.value = ''; }
+  }
+  applySearchFilter();
+}
+
+/* v1.9.8: кнопка «новые реплики» — сколько пришло, пока стенограмма прокручена вверх. */
+function updateNewMsgs() {
+  const btn = $('newMsgs');
+  if (!btn || !state) { return; }
+  const box = $('transcript');
+  if (!box) { return; }
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
+  if (near) { missed = 0; }
+  btn.hidden = missed < 1;
+  btn.textContent = '↓ ' + plural(missed, 'новая реплика', 'новые реплики', 'новых реплик');
 }
 
 function emptyNode() {
@@ -2270,13 +2380,24 @@ function pushLog(item) {
   const emptyBox = box.querySelector('.empty');
   if (emptyBox) { emptyBox.remove(); }
   box.appendChild(logNode(item));
+  /* v1.9.8: активный поиск распространяется на свежие узлы — фильтр без перерисовки. */
+  if (searchQuery) { applySearchFilter(); }
+  /* v1.9.8: свёрнутая вкладка копит непрочитанные — счётчик уходит в заголовок вкладки. */
+  if (document.hidden) { unread += 1; renderTop(); }
   scrollTranscript();
 }
 
 function scrollTranscript(force) {
   const box = $('transcript');
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 180;
-  if (near || force) { box.scrollTop = box.scrollHeight; }
+  if (near || force) {
+    box.scrollTop = box.scrollHeight;
+    missed = 0;
+  } else {
+    /* v1.9.8: стенограмма прокручена вверх — реплика пришла «мимо глаз», считаем для кнопки. */
+    missed += 1;
+  }
+  updateNewMsgs();
 }
 
 function setAwaiting(value) {
@@ -3739,6 +3860,16 @@ function runAction(button) {
   }
   if (act === 'skip') { skipPlayback = true; }
   if (act === 'net-retry' && state && state.pending) { netSendRound(state.pending); }
+  /* v1.9.8: адресация роли одной кнопкой с её реплики — «кому» ставится сам, ввод в фокусе. */
+  if (act === 'quote-role') {
+    const key = data.id;
+    const sel = $('to');
+    if (Array.prototype.some.call(sel.options, function (o) { return o.value === key; })) { sel.value = key; }
+    $('msg').focus();
+    toast('Адресат в поле «Кому»: ' + infoOf(roleRef(key)).title, 'ok');
+  }
+  /* v1.9.8: кнопка «новые реплики» — к последним сообщениям и снять счётчик. */
+  if (act === 'jump-new') { scrollTranscript(true); }
   if (act === 'close') { closeMeeting(); }
   if (act.indexOf('say:') === 0) {
     $('msg').value = act.slice(4);
@@ -3836,6 +3967,8 @@ function init() {
   $('btnHelp').innerHTML = icon('help');
   $('btnPanel').innerHTML = icon('panel');
   $('btnMenu').innerHTML = icon('menu');
+  $('btnSearch').innerHTML = icon('search');
+  $('searchClose').innerHTML = icon('x');
   $('attachIcon').innerHTML = icon('attach');
   $('lfType').innerHTML = Object.keys(MEETING_TYPES).map(function (t) { return '<option value="' + t + '">' + esc(MEETING_TYPES[t]) + '</option>'; }).join('');
   $('launchScheme').innerHTML = schemeSvg();
@@ -3872,6 +4005,14 @@ function init() {
   });
   $('btnHelp').addEventListener('click', helpDialog);
   $('btnMenu').addEventListener('click', menuDialog);
+  $('btnSearch').addEventListener('click', openSearch);
+  $('searchClose').addEventListener('click', closeSearch);
+  $('searchBox').addEventListener('input', function () { searchQuery = this.value; applySearchFilter(); });
+  /* v1.9.8: возврат во вкладку снимает счётчик непрочитанных; прокрутка к низу прячет «новые реплики». */
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && state) { unread = 0; renderTop(); updateNewMsgs(); }
+  });
+  $('transcript').addEventListener('scroll', updateNewMsgs);
   $('btnPanel').addEventListener('click', function () { setView('panel'); switchTab('bridge'); });
   $('backdrop').addEventListener('click', function () { setView('stage'); });
   $('send').addEventListener('click', sendMessage);
@@ -3946,7 +4087,14 @@ function init() {
     if (e.key === 'Escape') {
       const top = $('modals').lastElementChild;
       if (top) { top.remove(); }
+      else if ($('searchLine') && !$('searchLine').hidden) { closeSearch(); }
       else if (document.body.classList.contains('panel-open')) { setView('stage'); }
+    }
+    /* v1.9.8: «/» открывает поиск по стенограмме, когда курсор не в поле ввода. */
+    if (e.key === '/' && state && document.activeElement &&
+        !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      openSearch();
     }
   });
   document.addEventListener('paste', function (e) {
