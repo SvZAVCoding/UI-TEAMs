@@ -326,7 +326,7 @@
         }
       ],
       "constraints": [
-        "бюджет Actions z-ai-studio исчерпан — CI там не стартует"
+        "снято: z-ai-studio переведён в публичный — Actions бесплатный, CI зелёный (4ea1625)"
       ],
       "priority": "высокая",
       "gate_config": {
