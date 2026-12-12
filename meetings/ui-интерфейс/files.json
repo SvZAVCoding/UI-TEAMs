@@ -14,5 +14,61 @@
     "size": 47461,
     "path": "F-0002-86a608-скриншот-20261212-071054.png",
     "from": "human"
+  },
+  {
+    "id": "F-0003-13eddd",
+    "name": "Обработка задач.txt",
+    "mime": "text/plain",
+    "size": 18426,
+    "path": "F-0003-13eddd-Обработка задач.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0004-a4d3ec",
+    "name": "шаблоны ролей.txt",
+    "mime": "text/plain",
+    "size": 11389,
+    "path": "F-0004-a4d3ec-шаблоны ролей.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0005-f9886c",
+    "name": "мастер-задач.txt",
+    "mime": "text/plain",
+    "size": 14043,
+    "path": "F-0005-f9886c-мастер-задач.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0006-4010f2",
+    "name": "мастер-промпт.txt",
+    "mime": "text/plain",
+    "size": 19229,
+    "path": "F-0006-4010f2-мастер-промпт.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0007-654125",
+    "name": "координатор.txt",
+    "mime": "text/plain",
+    "size": 11249,
+    "path": "F-0007-654125-координатор.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0008-5c91e3",
+    "name": "отдел кадров.txt",
+    "mime": "text/plain",
+    "size": 8294,
+    "path": "F-0008-5c91e3-отдел кадров.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0009-1f9e8d",
+    "name": "интеграция ролей.txt",
+    "mime": "text/plain",
+    "size": 7408,
+    "path": "F-0009-1f9e8d-интеграция ролей.txt",
+    "from": "human"
   }
 ]
