@@ -219,7 +219,15 @@ async function runMenu(name) {
   if (name === 'export') { openExport(); }
   if (name === 'import') { importDialog(); }
   if (name === 'help') { helpDialog(); }
-  if (name === 'launch') { showLaunch(); }
+  if (name === 'launch') {
+    /* «К списку совещаний» — на главную страницу без токена (v1.9.2): там карта всех
+     * совещаний моста, а не только то, из которого вышли. */
+    if (netToken() && (location.protocol === 'http:' || location.protocol === 'https:')) {
+      location.href = '/';
+      return;
+    }
+    showLaunch();
+  }
   if (name === 'reset') {
     if (!(await confirmDialog('Текущее совещание будет удалено вместе с историей. Начать заново?'))) { return; }
     playing = false;
