@@ -473,7 +473,40 @@
       "text": "адапитровать",
       "added_round": 21,
       "status": "routed"
+    },
+    {
+      "id": "Q-36",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Нужно создать шаблон и промпт генерации протоколав, и сам протокол протоколов.",
+      "added_round": 25,
+      "status": "pending"
+    },
+    {
+      "id": "Q-37",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "Нужно создать протокол работы в с runner",
+      "added_round": 25,
+      "status": "pending"
+    },
+    {
+      "id": "Q-38",
+      "from": {
+        "slug": "human"
+      },
+      "to": {
+        "slug": "hr-department",
+        "layer": 2
+      },
+      "text": "Проведи аудит по существующим ролям обнови промпты, протоколы и инструменты.",
+      "added_round": 25,
+      "status": "pending"
     }
   ],
-  "taken_at": 1797056825131
+  "taken_at": 1797058037717
 }
