@@ -1,6 +1,28 @@
 {
-  "current_version": "1.0.0",
+  "current_version": "1.0.1",
   "releases": [
+    {
+      "version": "1.0.1",
+      "task_id": "T-0011-005",
+      "type": "patch",
+      "date": "2026-12-12",
+      "tag": "v1.0.1",
+      "rollback_point": "v1.0.0",
+      "commits": [
+        "c07050b"
+      ],
+      "tests": {
+        "smoke": "3/3",
+        "regression": "51/51"
+      },
+      "notes_file": "releases/1.0.1.md",
+      "artifacts": [
+        "CHANGELOG.md",
+        "releases/1.0.1.md"
+      ],
+      "known_issues": [],
+      "status": "released"
+    },
     {
       "version": "1.0.0",
       "task_id": "T-0010-014",
