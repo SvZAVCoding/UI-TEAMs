@@ -1852,7 +1852,7 @@ function renderPanel() {
     tabButton('agenda', 'Повестка', state.agenda.items.length, state.awaiting === 'approve_agenda') +
     tabButton('decisions', 'Решения', state.decisions.length, state.decisions.some(function (d) { return d.status === 'proposed'; })) +
     tabButton('board', 'Доска', state.tasks.length, false) +
-    tabButton('queue', 'Очередь', state.queue.length, pendingCount > 0) +
+    tabButton('queue', 'Очередь', pendingCount, pendingCount > 0) +
     tabButton('bridge', 'Мост', null, state.mode === 'bridge' && !!state.pending);
   const body = $('panelBody');
   body.classList.toggle('full', activeTab === 'board');
