@@ -1,5 +1,34 @@
 {
-  "current_version": "0.0.0",
-  "releases": [],
+  "current_version": "1.0.0",
+  "releases": [
+    {
+      "version": "1.0.0",
+      "task_id": "T-0010-014",
+      "type": "minor",
+      "date": "2026-12-12",
+      "tag": "v1.0.0",
+      "rollback_point": "pre-T-0010-014-v1.0.0",
+      "commits": [
+        "7edd8b9",
+        "3dd93f1",
+        "f41234c",
+        "e7ed852"
+      ],
+      "tests": {
+        "smoke": "5/5",
+        "regression": "51/51"
+      },
+      "notes_file": "releases/1.0.0.md",
+      "artifacts": [
+        "qa_reports/T-0010-014/",
+        "test_reports/T-0010-014/",
+        "CHANGELOG.md"
+      ],
+      "known_issues": [
+        "CI прогон свежих sync-коммитов может быть в очереди"
+      ],
+      "status": "released"
+    }
+  ],
   "rollbacks": []
 }

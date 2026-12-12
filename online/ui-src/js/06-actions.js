@@ -177,7 +177,23 @@ function humanAction(action) {
   if (!state || state.stage === 'closed') { return; }
   if (action.type === 'message' && !String(action.text || '').trim() && !(action.files && action.files.length)) { return; }
   if ((playing || state.pending) && action.type === 'message') { queueAction(action); return; }
-  if (playing || state.pending) { return; }
+  if (playing || state.pending) {
+    /* Решения человека не теряем (v1.9.6, M-0010 Q-33): кнопка «Утвердить» во время
+     * ответа зала молча пропадала. Решения применяются локально сразу (готовое
+     * состояние уйдёт в следующем пакете — buildRequest несёт статусы решений),
+     * уведомление встаёт в очередь и образует следующий раунд. */
+    const DECISION_ACTIONS = ['approve_decision', 'veto_decision', 'approve_agenda', 'approve_hr', 'decline_hr'];
+    if (DECISION_ACTIONS.indexOf(action.type) >= 0) {
+      const label = actionLabel(action);
+      prepareAction(action);
+      save();
+      renderAll();
+      if (label) { queueAction({ type: 'message', text: label }); }
+      toast('Принято: ' + label + ' Уйдёт ролям следующим раундом.');
+      return;
+    }
+    return;
+  }
   prepareAction(action);
   state.round += 1;
   state.roleChain = 0;   /* раунд человека разрывает цепочку раундов ролей (v1.9.0) */
