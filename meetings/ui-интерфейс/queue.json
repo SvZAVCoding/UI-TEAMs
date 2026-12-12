@@ -416,7 +416,7 @@
       "to": null,
       "text": "адаптируй",
       "added_round": 19,
-      "status": "pending",
+      "status": "routed",
       "files": [
         {
           "id": "F-0012-e9c40a",
@@ -443,7 +443,27 @@
           "created_at": 1797055483026
         }
       ]
+    },
+    {
+      "id": "Q-32",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "утвердить",
+      "added_round": 20,
+      "status": "pending"
+    },
+    {
+      "id": "Q-33",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "кнопка в решения утвердить не работает",
+      "added_round": 20,
+      "status": "pending"
     }
   ],
-  "taken_at": 1797055535324
+  "taken_at": 1797055692584
 }
