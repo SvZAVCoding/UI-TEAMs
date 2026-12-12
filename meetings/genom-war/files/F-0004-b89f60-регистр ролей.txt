@@ -1,0 +1,37 @@
+{
+  "roles": [
+    {
+      "role_id": "role_coordinator",
+      "role_name": "Координатор",
+      "version": "1.1",
+      "status": "активна",
+      "type": "постоянная",
+      "competencies": ["приём и формализация задач", "маршрутизация волн",
+                       "приёмка узлов и задачи", "закрытие и эскалации"],
+      "prompt_file": "prompts/role_coordinator.md",
+      "created_at": "2026-12-12"
+    },
+    {
+      "role_id": "role_hr",
+      "role_name": "Отдел кадров",
+      "version": "1.1",
+      "status": "активна",
+      "type": "постоянная",
+      "competencies": ["создание ролей по шаблону", "переиспользование и модификация",
+                       "реестр и история ролей", "аудит качества ролей"],
+      "prompt_file": "prompts/role_hr.md",
+      "created_at": "2026-12-12"
+    },
+    {
+      "role_id": "role_master_plans",
+      "role_name": "Мастер-планов",
+      "version": "1.1",
+      "status": "активна",
+      "type": "постоянная",
+      "competencies": ["рекурсивная декомпозиция", "MECE и трассировка",
+                       "разметка ролей", "волны и зависимости", "версионирование плана"],
+      "prompt_file": "prompts/role_master_plans.md",
+      "created_at": "2026-12-12"
+    }
+  ]
+}
