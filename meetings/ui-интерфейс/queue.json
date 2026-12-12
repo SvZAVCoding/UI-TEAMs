@@ -452,7 +452,7 @@
       "to": null,
       "text": "утвердить",
       "added_round": 20,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-33",
@@ -462,8 +462,18 @@
       "to": null,
       "text": "кнопка в решения утвердить не работает",
       "added_round": 20,
+      "status": "routed"
+    },
+    {
+      "id": "Q-35",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "адапитровать",
+      "added_round": 21,
       "status": "pending"
     }
   ],
-  "taken_at": 1797055692584
+  "taken_at": 1797055958918
 }
