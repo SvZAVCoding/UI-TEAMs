@@ -22,6 +22,16 @@ function pendingAll() {
   return (state.queue || []).filter(function (m) { return m.status === 'pending'; });
 }
 
+/* Сообщения «у ролей» (v1.9.7): переданные в текущий раунд, ответ ещё в полёте —
+   state.pending держит пакет раунда. Видны во вкладке «Очередь» после перезагрузки
+   страницы, чтобы переданные сообщения не «пропадали» (баг Q-39, M-0010). */
+function inFlightQueue() {
+  if (!state.pending) { return []; }
+  return (state.queue || []).filter(function (m) {
+    return m.status === 'routed' && m.added_round === state.round;
+  });
+}
+
 /* Имя участника очереди: человек или роль зала. */
 function actorLabel(a) {
   if (!a || !a.slug || a.slug === 'human') { return 'Вы'; }
@@ -32,20 +42,30 @@ function renderQueue() {
   const box = $('queueBox');
   const chip = $('queueChip');
   const pending = pendingQueue();
-  if (!state || !pending.length) {
+  const flying = inFlightQueue();
+  if (!state || (!pending.length && !flying.length)) {
     if (box) { box.hidden = true; box.innerHTML = ''; }
     if (chip) { chip.hidden = true; }
     return;
   }
-  if (chip) { chip.hidden = false; chip.textContent = 'Очередь: ' + pending.length; }
+  if (chip) { chip.hidden = false; chip.textContent = 'Очередь: ' + (pending.length + flying.length); }
   const items = pending.map(function (m) {
     const to = m.to ? actorLabel(m.to) : 'Всем залу';
     return '<div class="queue-item"><span class="queue-to">' + esc(m.id) + ' → ' + esc(to) + '</span><span class="queue-text">' + esc(m.text) + '</span>' +
       '<button class="icon-btn" type="button" data-act="drop-queued" data-id="' + esc(m.id) + '" aria-label="Убрать из очереди">' + icon('x') + '</button></div>';
   }).join('');
-  box.hidden = false;
-  box.innerHTML = '<div class="queue-head">' + icon('queue') + '<b>Очередь</b>' +
-    '<span>' + pending.length + ' ' + plural(pending.length, 'сообщение уйдёт', 'сообщения уйдут', 'сообщений уйдут') + ' следующим раундом — писать можно в любой момент</span></div>' + items;
+  if (pending.length) {
+    box.hidden = false;
+    box.innerHTML = '<div class="queue-head">' + icon('queue') + '<b>Очередь</b>' +
+      '<span>' + pending.length + ' ' + plural(pending.length, 'сообщение уйдёт', 'сообщения уйдут', 'сообщений уйдут') + ' следующим раундом — писать можно в любой момент</span></div>' + items;
+  } else {
+    /* v1.9.7: ничего нового не ждёт, но раунд у ролей — полоса остаётся видимой,
+       чтобы перезагрузка страницы не «пропадала» очередь (Q-39). */
+    box.hidden = false;
+    box.innerHTML = '<div class="queue-head">' + icon('queue') + '<b>У ролей</b>' +
+      '<span>' + flying.length + ' ' + plural(flying.length, 'сообщение', 'сообщения', 'сообщений') +
+      ' передано ролям — раунд ' + esc(state.round) + ' формирует ответ</span></div>';
+  }
 }
 
 function renderTop() {
@@ -282,7 +302,7 @@ function tabButton(id, label, count, dot) {
 
 function renderPanel() {
   const needsAction = pendingHr().length > 0 || state.decisions.some(function (d) { return d.status === 'proposed'; });
-  const pendingCount = pendingQueue().length;
+  const pendingCount = pendingQueue().length + inFlightQueue().length;
   $('tabs').innerHTML =
     tabButton('agenda', 'Повестка', state.agenda.items.length, state.awaiting === 'approve_agenda') +
     tabButton('decisions', 'Решения', state.decisions.length, state.decisions.some(function (d) { return d.status === 'proposed'; })) +
@@ -301,18 +321,23 @@ function renderPanel() {
 
 /* Панель «Очередь»: полная история сообщений человека и ролей со статусами параллельной работы. */
 function queueHtml() {
-  /* Очередь показывает только ожидающие сообщения (v1.9.4): переданные и закрытые скрыты. */
+  /* Очередь показывает ожидающие (v1.9.4) и переданные ролям текущего раунда (v1.9.7):
+     старые переданные и закрытые скрыты — «у ролей» видно, пока раунд в полёте. */
   const all = state.queue || [];
-  const q = all.filter(function (m) { return m.status === 'pending'; });
-  const hidden = all.length - q.length;
+  const waiting = all.filter(function (m) { return m.status === 'pending'; });
+  const flying = inFlightQueue();
+  const hidden = all.length - waiting.length - flying.length;
+  const q = waiting.concat(flying);
   if (!q.length) {
     return '<p class="muted">Очередь пуста' + (hidden ? ' — переданные и закрытые сообщения скрыты (' + hidden + ')' : '') + '.</p>' + busyLine();
   }
   const items = q.slice().reverse().map(function (m) {
     const from = actorLabel(m.from);
     const to = m.to ? actorLabel(m.to) : 'всем залу';
-    return '<div class="q-row"><span class="chip chip-plain">' + esc(m.id) + '</span>' +
-      '<span class="chip chip-warn">ожидает</span>' +
+    const chip = m.status === 'pending'
+      ? '<span class="chip chip-warn">ожидает</span>'
+      : '<span class="chip chip-ok">у ролей</span>';
+    return '<div class="q-row"><span class="chip chip-plain">' + esc(m.id) + '</span>' + chip +
       '<div><div class="q-line">' + esc(from) + ' → ' + esc(to) + '</div><div class="q-text">' + esc(m.text) + '</div></div></div>';
   }).join('');
   return items + (hidden ? '<p class="muted" style="margin-top:10px">Переданные и закрытые сообщения скрыты (' + hidden + ').</p>' : '') + busyLine();
