@@ -1,0 +1,65 @@
+### SYSTEM_MANIFEST.md
+1. Карта документов — добавить:
+   | RELEASE_PROTOCOL.md | релизный контур | 1.0 |
+   | prompts/role_integration.md | Роль внедрения | 1.0 |
+2. Старшинство: Манифест > Мастер-промпт > Протоколы (исполнения, релизный)
+   > Промпт роли > Шаблон.
+3. Порядок загрузки: после EXECUTION_PROTOCOL.md → RELEASE_PROTOCOL.md.
+4. Глоссарий — добавить:
+   - Релиз — выпущенная версия проекта, прошедшая Definition of Release.
+   - DoR (Definition of Release) — чек-лист обязательных условий релиза.
+   - Rollback point — состояние проекта до внедрения (хеш + тег pre-T-XXX).
+   - Smoke — проверка критических путей, 100% обязательно.
+   - Regression — проверка затронутых модулей и их зависимых.
+   - Hotfix — срочное исправление выпущенной версии, всегда PATCH.
+   - Semver — MAJOR.MINOR.PATCH.
+   - Ворота релиза — точка согласования релиза с пользователем.
+5. Матрица версий: RELEASE_PROTOCOL 1.0, role_integration 1.0,
+   совместимы с мастер-промптом 1.1 и EXECUTION_PROTOCOL 1.0.
+6. Раздел 7 «Зарезервировано» — убрать пункты Шага 3 (выполнено).
+
+### BOOTSTRAP.md
+1. Структура — добавить: releases.json, папки releases/ и test_reports/.
+2. Схема-карта — добавить:
+   ### releases.json
+   Реестр релизов и откатов. Владелец: Роль внедрения.
+   Пустой: {"current_version": "0.0.0", "releases": [], "rollbacks": []}
+   Поля и валидация — RELEASE_PROTOCOL раздел 9.
+3. Пустые состояния — добавить releases.json (см. выше).
+4. Чек-лист верификации: «9 файлов» → «10 файлов-истин»;
+   «3 постоянные роли» → «4 постоянные роли».
+5. Отчёт готовности: «Файлы-истины: 10/10 | Роли: 4 постоянные».
+
+### MASTER_PROMPT.md — Этап 6 (замена 6.5–6.7)
+6.5 ТЗ роли внедрения: архив принятого результата, требования к внедрению,
+    контекст проекта, тип релиза, состояние ворот.
+6.6 Внедрение (role_integration по RELEASE_PROTOCOL): rollback point →
+    интеграция → документация → smoke/regression.
+    Блокирующий дефект → возврат 6.4; внедрено и сломано → ROLLBACK.
+6.7 Релиз: DoR → semver → notes → ворота → tag → releases.json →
+    артефакты → отчёт Координатору.
+6.8 Закрытие: корень «принят» → задача «завершена» → финальный отчёт →
+    уведомление пользователя → синхронизация GitHub.
+DoD задачи — добавить: релиз выпущен (tag, notes), тесты пройдены,
+rollback point существует, документация обновлена.
+
+### EXECUTION_PROTOCOL.md
+1. Типы коммитов — добавить: test | docs | rollback | hotfix.
+2. Примеры:
+   release(T-042): rollback point pre-T-042-v0.2.0
+   test(T-042): smoke 5/5, regression 12/12
+   rollback(T-042): reverted 3 commits, smoke pass
+   hotfix(T-051): fix critical defect, patch v0.2.1
+
+### roles_registry.json — добавить запись
+{
+  "role_id": "role_integration",
+  "role_name": "Роль внедрения",
+  "version": "1.0",
+  "status": "активна",
+  "type": "постоянная",
+  "competencies": ["безопасное внедрение", "smoke/regression тестирование",
+                   "релиз и документация", "откат и hotfix"],
+  "prompt_file": "prompts/role_integration.md",
+  "created_at": "2026-12-12"
+}
