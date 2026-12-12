@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!-- zai-template: v1
-version: 1.9.3
+version: 1.9.4
 updated: 2026-12-12
-description: Интерфейс «Совещание» студии (слой 2): собирается из модульных исходников online/ui-src/ сборкой tools/build_ui.py (build — собрать, check — проверить свежесть); редактировать meeting.html руками нельзя. Ход совещания по протоколу meetings/protocol.md — ожидание первого сообщения, повестка, обсуждение, решения, отчёты, закрытие — с параллельными дорожками кадров и доски реализации. Обмен с ИИ-оператором идёт пакетами контракта meeting-packet.schema.json: интерфейс не вызывает модель напрямую. Онлайн-версия (mode online) обменивается теми же пакетами с сервером моста автоматически: раунды уходят POST /api/round, события ИИ приходят опросом GET /api/events, состояние после каждого сохранения становится файлом правды на сервере (POST /api/sync). Открытие окна — по ссылке-адресу с токеном (/m/{токен}); конфиг запуска и файл правды приходят с сервера; на стартовом экране карты «Продолжить» — по одной на каждое открытое совещание мультисовещательного моста (GET /api/active). Совещание, созданное в самом окне, регистрируется на мосту через POST /api/window/create. Очередь двусторонняя: сообщения человека и ролей копятся и передаются координатором потока. С 1.7.0: вставка скриншота из буфера (Ctrl+V в поле ввода), очередь ограничена по высоте и не вытесняет ввод, высота шапки подстраивается под содержимое, тосты получили токен --ink. С 1.8.0: картинки и видео показываются в транскрипте сразу (инлайн, роли прикладывают их к сообщениям), низкие окна больше не распухают — транскрипт ограничен по высоте, страница скроллится аккуратным потоком, окно само перезагружается на свежую сборку моста по метке версии. С 1.9.0: общение ролей идёт через раунды — событие handoff передаёт задание от роли роли через чат, сообщение встаёт в очередь и образует следующий раунд, исполнитель берёт задание в новом раунде и отчитывается в чат; цепочка раундов ролей без человека ограничена пятью, сообщение человека разрывает цепочку. С 1.9.2: «К списку совещаний» ведёт на главную страницу без токена — карта всех совещаний моста. С 1.9.3: клик по роли в зале открывает компактное окно роли с миссией и промптом.
+description: Интерфейс «Совещание» студии (слой 2): собирается из модульных исходников online/ui-src/ сборкой tools/build_ui.py (build — собрать, check — проверить свежесть); редактировать meeting.html руками нельзя. Ход совещания по протоколу meetings/protocol.md — ожидание первого сообщения, повестка, обсуждение, решения, отчёты, закрытие — с параллельными дорожками кадров и доски реализации. Обмен с ИИ-оператором идёт пакетами контракта meeting-packet.schema.json: интерфейс не вызывает модель напрямую. Онлайн-версия (mode online) обменивается теми же пакетами с сервером моста автоматически: раунды уходят POST /api/round, события ИИ приходят опросом GET /api/events, состояние после каждого сохранения становится файлом правды на сервере (POST /api/sync). Открытие окна — по ссылке-адресу с токеном (/m/{токен}); конфиг запуска и файл правды приходят с сервера; на стартовом экране карты «Продолжить» — по одной на каждое открытое совещание мультисовещательного моста (GET /api/active). Совещание, созданное в самом окне, регистрируется на мосту через POST /api/window/create. Очередь двусторонняя: сообщения человека и ролей копятся и передаются координатором потока. С 1.7.0: вставка скриншота из буфера (Ctrl+V в поле ввода), очередь ограничена по высоте и не вытесняет ввод, высота шапки подстраивается под содержимое, тосты получили токен --ink. С 1.8.0: картинки и видео показываются в транскрипте сразу (инлайн, роли прикладывают их к сообщениям), низкие окна больше не распухают — транскрипт ограничен по высоте, страница скроллится аккуратным потоком, окно само перезагружается на свежую сборку моста по метке версии. С 1.9.0: общение ролей идёт через раунды — событие handoff передаёт задание от роли роли через чат, сообщение встаёт в очередь и образует следующий раунд, исполнитель берёт задание в новом раунде и отчитывается в чат; цепочка раундов ролей без человека ограничена пятью, сообщение человека разрывает цепочку. С 1.9.2: «К списку совещаний» ведёт на главную страницу без токена — карта всех совещаний моста. С 1.9.3: клик по роли в зале открывает компактное окно роли с миссией и промптом. С 1.9.4: заголовок панели совещания, закрытые пункты повестки отдельным блоком, очередь показывает только ожидающие сообщения.
 -->
 <html lang="ru">
 <head>
@@ -513,6 +513,10 @@ video.media-shot {
 .tab .count { font-size: 11px; padding: 1px 5px; border-radius: 999px; background: var(--surface-3); margin-left: 4px; color: var(--text-2); }
 .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 .tab.active .count { background: var(--accent-soft); color: var(--accent); }
+.panel-title {
+  padding: 12px 16px 2px;
+  font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3);
+}
 .panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
 .panel-body.full { padding: 0; overflow: auto; }
 
@@ -587,6 +591,14 @@ video.media-shot {
 .seg button { border: 0; background: none; padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .seg button.on { background: var(--accent-soft); color: var(--accent); }
 
+
+/* Закрытые пункты повестки — отдельным блоком (v1.9.4). */
+.agenda-closed { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.agenda-closed-head { font-size: 12px; font-weight: 650; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+.agenda-closed-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 2px; }
+.agenda-closed-item .agenda-n { color: var(--text-3); }
+.agenda-closed-item .agenda-text { flex: 1; color: var(--text-3); font-size: 13px; line-height: 1.4; }
+.agenda-closed-item .chip { flex: none; }
 /* ---------- Диалоги и уведомления ---------- */
 .modal-bg {
   position: fixed; inset: 0; z-index: 50;
@@ -828,6 +840,7 @@ video.media-shot {
   </main>
 
   <aside class="panel" aria-label="Повестка, решения, доска и мост к ИИ">
+    <div class="panel-title">Панель совещания</div>
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="panel-body" id="panelBody"></div>
   </aside>
@@ -910,7 +923,7 @@ window.addEventListener('error', function (e) { showFatal('Ошибка инте
 /* ========== 1. Константы и каталог ролей ========== */
 const CONTRACT = 'meeting-packet';
 const VERSION = '1.3.0';
-const PAGE_VER = '1.9.3';     // версия сборки: сервер помечает ею /api/events — окно само перезагрузится на свежую (v1.9.3: окно роли с промптом)
+const PAGE_VER = '1.9.4';     // версия сборки: сервер помечает ею /api/events — окно само перезагрузится на свежую (v1.9.4: заголовок панели, закрытые пункты, очередь без переданных)
 const REPLY_BUDGET_CHARS = 900;   // около 150 токенов реплики роли по протоколу
 
 const STAGES = [
@@ -1853,34 +1866,39 @@ function renderPanel() {
 
 /* Панель «Очередь»: полная история сообщений человека и ролей со статусами параллельной работы. */
 function queueHtml() {
-  const q = state.queue || [];
-  const names = { pending: 'ожидает', routed: 'передано', done: 'закрыто' };
+  /* Очередь показывает только ожидающие сообщения (v1.9.4): переданные и закрытые скрыты. */
+  const all = state.queue || [];
+  const q = all.filter(function (m) { return m.status === 'pending'; });
+  const hidden = all.length - q.length;
   if (!q.length) {
-    return '<p class="muted">Очередь пуста. Сообщения, отправленные во время ответа ролей, и сообщения самих ролей появятся здесь со статусами: ожидает → передано → закрыто.</p>';
+    return '<p class="muted">Очередь пуста' + (hidden ? ' — переданные и закрытые сообщения скрыты (' + hidden + ')' : '') + '.</p>' + busyLine();
   }
   const items = q.slice().reverse().map(function (m) {
     const from = actorLabel(m.from);
     const to = m.to ? actorLabel(m.to) : 'всем залу';
-    const cls = m.status === 'pending' ? 'chip-warn' : m.status === 'routed' ? 'chip-accent' : 'chip-ok';
     return '<div class="q-row"><span class="chip chip-plain">' + esc(m.id) + '</span>' +
-      '<span class="chip ' + cls + '">' + names[m.status || 'pending'] + '</span>' +
+      '<span class="chip chip-warn">ожидает</span>' +
       '<div><div class="q-line">' + esc(from) + ' → ' + esc(to) + '</div><div class="q-text">' + esc(m.text) + '</div></div></div>';
   }).join('');
+  return items + (hidden ? '<p class="muted" style="margin-top:10px">Переданные и закрытые сообщения скрыты (' + hidden + ').</p>' : '') + busyLine();
+}
+
+function busyLine() {
   const busy = Object.keys(state.roleStatus || {}).filter(function (k) { return state.roleStatus[k] !== 'idle'; });
-  const busyLine = busy.length
+  return busy.length
     ? '<p class="muted" style="margin-top:10px">Сейчас формируют ответ: ' + busy.map(function (k) { return esc(infoOf(roleRef(k)).title); }).join(', ') + '</p>'
     : '';
-  return items + busyLine;
 }
 
 function agendaHtml() {
   const items = state.agenda.items;
+  const closedItems = items.filter(function (it) { return it.status === 'closed'; });
   if (!items.length) {
     return '<p class="muted">Повестку предложит продюсер после вашего первого сообщения: пункты и ответственные роли придут пакетом событий.</p>';
   }
   const editing = state.agenda.status === 'proposed';
   let html = editing ? '<p class="muted" style="margin-bottom:10px">Проверьте пункты и ответственных. Роли не из зала помечены — такие пункты будут перенесены.</p>' : '';
-  html += items.map(function (it) {
+  html += items.filter(function (it) { return it.status !== 'closed'; }).map(function (it) {
     const missing = it.roles.filter(function (r) { return !isSeated(keyOf(r)); });
     const warn = missing.length
       ? '<div class="quorum-warn">' + icon('alert') + ' Нет в зале: ' + esc(missing.map(function (r) { return infoOf(r).title; }).join(', ')) + ' — пункт будет перенесён.</div>'
@@ -1905,6 +1923,12 @@ function agendaHtml() {
         return '<span class="chip ' + (info.layer === 1 ? 'chip-l1' : 'chip-l2') + '">' + esc(info.title) + '</span>';
       }).join('') + '</div>' + warn + restore + '</div>';
   }).join('');
+  if (closedItems.length && !editing) {
+    html += '<div class="agenda-closed"><div class="agenda-closed-head">Закрытые пункты · ' + closedItems.length + '</div>' +
+      closedItems.map(function (it) {
+        return '<div class="agenda-closed-item"><span class="agenda-n">' + it.n + '</span><div class="agenda-text">' + esc(it.text) + '</div><span class="chip chip-ok">закрыт</span></div>';
+      }).join('') + '</div>';
+  }
   if (editing && state.stage !== 'closed') {
     html += '<div class="panel-actions">' +
       '<select id="tplSel" aria-label="Шаблон повестки"><option value="">Подставить шаблон…</option>' +

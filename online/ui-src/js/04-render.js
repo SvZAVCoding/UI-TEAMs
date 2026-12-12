@@ -301,34 +301,39 @@ function renderPanel() {
 
 /* Панель «Очередь»: полная история сообщений человека и ролей со статусами параллельной работы. */
 function queueHtml() {
-  const q = state.queue || [];
-  const names = { pending: 'ожидает', routed: 'передано', done: 'закрыто' };
+  /* Очередь показывает только ожидающие сообщения (v1.9.4): переданные и закрытые скрыты. */
+  const all = state.queue || [];
+  const q = all.filter(function (m) { return m.status === 'pending'; });
+  const hidden = all.length - q.length;
   if (!q.length) {
-    return '<p class="muted">Очередь пуста. Сообщения, отправленные во время ответа ролей, и сообщения самих ролей появятся здесь со статусами: ожидает → передано → закрыто.</p>';
+    return '<p class="muted">Очередь пуста' + (hidden ? ' — переданные и закрытые сообщения скрыты (' + hidden + ')' : '') + '.</p>' + busyLine();
   }
   const items = q.slice().reverse().map(function (m) {
     const from = actorLabel(m.from);
     const to = m.to ? actorLabel(m.to) : 'всем залу';
-    const cls = m.status === 'pending' ? 'chip-warn' : m.status === 'routed' ? 'chip-accent' : 'chip-ok';
     return '<div class="q-row"><span class="chip chip-plain">' + esc(m.id) + '</span>' +
-      '<span class="chip ' + cls + '">' + names[m.status || 'pending'] + '</span>' +
+      '<span class="chip chip-warn">ожидает</span>' +
       '<div><div class="q-line">' + esc(from) + ' → ' + esc(to) + '</div><div class="q-text">' + esc(m.text) + '</div></div></div>';
   }).join('');
+  return items + (hidden ? '<p class="muted" style="margin-top:10px">Переданные и закрытые сообщения скрыты (' + hidden + ').</p>' : '') + busyLine();
+}
+
+function busyLine() {
   const busy = Object.keys(state.roleStatus || {}).filter(function (k) { return state.roleStatus[k] !== 'idle'; });
-  const busyLine = busy.length
+  return busy.length
     ? '<p class="muted" style="margin-top:10px">Сейчас формируют ответ: ' + busy.map(function (k) { return esc(infoOf(roleRef(k)).title); }).join(', ') + '</p>'
     : '';
-  return items + busyLine;
 }
 
 function agendaHtml() {
   const items = state.agenda.items;
+  const closedItems = items.filter(function (it) { return it.status === 'closed'; });
   if (!items.length) {
     return '<p class="muted">Повестку предложит продюсер после вашего первого сообщения: пункты и ответственные роли придут пакетом событий.</p>';
   }
   const editing = state.agenda.status === 'proposed';
   let html = editing ? '<p class="muted" style="margin-bottom:10px">Проверьте пункты и ответственных. Роли не из зала помечены — такие пункты будут перенесены.</p>' : '';
-  html += items.map(function (it) {
+  html += items.filter(function (it) { return it.status !== 'closed'; }).map(function (it) {
     const missing = it.roles.filter(function (r) { return !isSeated(keyOf(r)); });
     const warn = missing.length
       ? '<div class="quorum-warn">' + icon('alert') + ' Нет в зале: ' + esc(missing.map(function (r) { return infoOf(r).title; }).join(', ')) + ' — пункт будет перенесён.</div>'
@@ -353,6 +358,12 @@ function agendaHtml() {
         return '<span class="chip ' + (info.layer === 1 ? 'chip-l1' : 'chip-l2') + '">' + esc(info.title) + '</span>';
       }).join('') + '</div>' + warn + restore + '</div>';
   }).join('');
+  if (closedItems.length && !editing) {
+    html += '<div class="agenda-closed"><div class="agenda-closed-head">Закрытые пункты · ' + closedItems.length + '</div>' +
+      closedItems.map(function (it) {
+        return '<div class="agenda-closed-item"><span class="agenda-n">' + it.n + '</span><div class="agenda-text">' + esc(it.text) + '</div><span class="chip chip-ok">закрыт</span></div>';
+      }).join('') + '</div>';
+  }
   if (editing && state.stage !== 'closed') {
     html += '<div class="panel-actions">' +
       '<select id="tplSel" aria-label="Шаблон повестки"><option value="">Подставить шаблон…</option>' +
