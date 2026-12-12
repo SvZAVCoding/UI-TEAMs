@@ -9,7 +9,59 @@
       "text": "оптимизатор графики.",
       "added_round": 8,
       "status": "routed"
+    },
+    {
+      "id": "Q-2",
+      "from": {
+        "slug": "human"
+      },
+      "to": null,
+      "text": "продолжайте разработку.",
+      "added_round": 15,
+      "status": "routed"
+    },
+    {
+      "id": "Q-3",
+      "from": {
+        "slug": "producer",
+        "layer": 2
+      },
+      "to": {
+        "slug": "game-developer",
+        "layer": 2
+      },
+      "text": "T-0003-002: подключи сид-регресс 10 000 на сиде 20261103 в ворота G0 — отчёт в чат новым раундом.",
+      "added_round": 15,
+      "status": "routed"
+    },
+    {
+      "id": "Q-4",
+      "from": {
+        "slug": "producer",
+        "layer": 2
+      },
+      "to": {
+        "slug": "ux-ui-designer",
+        "layer": 2
+      },
+      "text": "T-0003-003: три интерактивных макета спектр-слоя РЭБ (HTML) — файлы в репозиторий, проверка читаемости за 5 секунд.",
+      "added_round": 15,
+      "status": "routed"
+    },
+    {
+      "id": "Q-5",
+      "from": {
+        "slug": "producer",
+        "layer": 2
+      },
+      "to": {
+        "slug": "game-designer",
+        "layer": 2
+      },
+      "text": "T-0003-004: Ink-узел RU-2.3 «Штык» — файл узла в репозиторий; T-0003-005: скелет карты сюжетов по ген-условиям.",
+      "added_round": 15,
+      "status": "routed"
     }
   ],
-  "taken_at": 1797023479759
+  "taken_at": 1797047639398
 }
