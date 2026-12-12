@@ -3,7 +3,10 @@
   "meeting_id": "M-0009",
   "topic": "GENOME WAR (GWAR): вертикальный срез «Вышка 443-я», ворота G0–G4",
   "started_at": "2026-12-11T14:48:00+03:00",
-  "last_message_at": "2026-12-11T15:16:22+03:00",
+  "last_message_at": "2026-12-12T10:40:00+03:00",
   "idle_checks": 0,
-  "cycle": 1
+  "cycle": 1,
+  "writer": null,
+  "last_activity": "2026-12-12T08:30:00+03:00",
+  "ticks_without_progress": 0
 }
