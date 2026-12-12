@@ -278,6 +278,17 @@
       "text": "Адаптировать протокол управления (вложение F-0015)",
       "result": "MANAGEMENT_PROTOCOL v1.0: intake/DoReady 10, ворота G1–G5, дашборд status.json, финальный отчёт, команды; манифест v1.5 (4f5f336)",
       "reroute_count": 0
+    },
+    {
+      "id": "T-0010-024",
+      "type": "task",
+      "from": "Координатор",
+      "to": "hr-department",
+      "created_at": "2026-12-12T13:02:00+03:00",
+      "status": "done",
+      "text": "Применить патч 4 человека (8 документов: мастер-промпт, роли, протоколы, манифест, bootstrap, реестр)",
+      "result": "CONTROL_PROTOCOL — канон; мастер-промпт v1.3 (intake/DoReady/ворота/финальный отчёт), координатор v1.3, внедрение v1.2, QA v1.1, EXECUTION v1.1, RELEASE v1.1, QA_PROTOCOL v1.1, манифест v1.6, bootstrap v1.4, реестр v1.4 (d306f8c)",
+      "reroute_count": 0
     }
   ]
 }
