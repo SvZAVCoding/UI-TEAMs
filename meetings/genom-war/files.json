@@ -6,5 +6,53 @@
     "size": 748360,
     "path": "F-0001-39877b-GDD_GENOME_WAR_v0.2.pdf",
     "from": "human"
+  },
+  {
+    "id": "F-0002-633bb0",
+    "name": "системный манифест.txt",
+    "mime": "text/plain",
+    "size": 7434,
+    "path": "F-0002-633bb0-системный манифест.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0003-19017e",
+    "name": "BOOTSTRAP .txt",
+    "mime": "text/plain",
+    "size": 8297,
+    "path": "F-0003-19017e-BOOTSTRAP .txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0004-b89f60",
+    "name": "регистр ролей.txt",
+    "mime": "text/plain",
+    "size": 1594,
+    "path": "F-0004-b89f60-регистр ролей.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0005-ef92ee",
+    "name": "паспорт по шаблону.txt",
+    "mime": "text/plain",
+    "size": 6713,
+    "path": "F-0005-ef92ee-паспорт по шаблону.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0006-44b4f8",
+    "name": "EXECUTION_PROTOCOL.txt",
+    "mime": "text/plain",
+    "size": 14438,
+    "path": "F-0006-44b4f8-EXECUTION_PROTOCOL.txt",
+    "from": "human"
+  },
+  {
+    "id": "F-0007-bf4114",
+    "name": "патч.txt",
+    "mime": "text/plain",
+    "size": 2321,
+    "path": "F-0007-bf4114-патч.txt",
+    "from": "human"
   }
 ]
