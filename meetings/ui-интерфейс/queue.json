@@ -482,7 +482,7 @@
       "to": null,
       "text": "Нужно создать шаблон и промпт генерации протоколав, и сам протокол протоколов.",
       "added_round": 25,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-37",
@@ -492,7 +492,7 @@
       "to": null,
       "text": "Нужно создать протокол работы в с runner",
       "added_round": 25,
-      "status": "pending"
+      "status": "routed"
     },
     {
       "id": "Q-38",
@@ -505,8 +505,8 @@
       },
       "text": "Проведи аудит по существующим ролям обнови промпты, протоколы и инструменты.",
       "added_round": 25,
-      "status": "pending"
+      "status": "routed"
     }
   ],
-  "taken_at": 1797058037717
+  "taken_at": 1797058108717
 }
