@@ -326,7 +326,7 @@
         }
       ],
       "constraints": [
-        "снято: z-ai-studio переведён в публичный — Actions бесплатный, CI зелёный (4ea1625)"
+        "CI: раннер NBK-HOME (z-ai-platform) — ворота студии зелёные (04cfc80); z-ai-studio публичный, Actions зелёные (4ea1625)"
       ],
       "priority": "высокая",
       "gate_config": {
