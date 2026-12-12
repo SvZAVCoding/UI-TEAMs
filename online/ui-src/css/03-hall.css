@@ -24,7 +24,7 @@
 .dot-pending { background: var(--warn); }
 
 .member {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
   padding: 7px 8px; border-radius: 10px;
   transition: background .15s ease;
 }

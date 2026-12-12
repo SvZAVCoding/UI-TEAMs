@@ -189,6 +189,24 @@ function requestRoleDialog() {
   });
 }
 
+function openRoleCard(key) {
+  /* Окно роли (v1.9.3): клик по роли в зале открывает компактную карточку — мандат,
+   * миссия и первые обязанности из карточки роли, ссылка на полный промпт в репозитории. */
+  const info = infoOf(roleRef(key));
+  const card = ROLE_PROMPTS[key];
+  const body = card
+    ? '<div class="rc-mission">' + esc(card.mission) + '</div>' +
+      (card.duties && card.duties.length
+        ? '<ol class="rc-duties">' + card.duties.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ol>'
+        : '') +
+      '<a class="rc-link" href="' + esc(card.link) + '" target="_blank" rel="noopener">Полная карточка роли ↗</a>'
+    : '<p class="muted">Карточка роли с промптом — в репозитории платформы. В зале у роли мандат: ' + esc(info.sub) + '.</p>';
+  openModal('<div class="modal-head"><h3>' + esc(info.title) + '</h3>' +
+    '<button class="icon-btn" type="button" data-close aria-label="Закрыть">' + icon('x') + '</button></div>' +
+    '<div class="modal-body role-card-body"><div class="rc-zone">' + esc(info.sub) + '</div>' + body + '</div>',
+    'small role-card-modal');
+}
+
 function closeDialog() {
   const m = openModal('<div class="modal-head"><h3>Закрыть совещание</h3><button class="icon-btn" type="button" data-close aria-label="Закрыть">' + icon('x') + '</button></div>' +
     '<div class="modal-body"><p class="muted">Подпись человека закрывает совещание. Незакрытые пункты повестки переносятся решением продюсера.</p>' +

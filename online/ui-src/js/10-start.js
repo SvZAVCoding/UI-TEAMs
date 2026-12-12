@@ -303,6 +303,8 @@ function init() {
       renderAttachBar();
       return;
     }
+    const member = e.target.closest('.member');
+    if (member && member.dataset.key) { openRoleCard(member.dataset.key); return; }
     const actBtn = e.target.closest('[data-act]');
     if (actBtn) { runAction(actBtn); }
   });
